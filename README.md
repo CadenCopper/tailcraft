@@ -65,7 +65,6 @@ Commands also work from the server console without the `/`. `/tailcraft help` an
 | `tailcraft.reload` | `/tailcraft reload` | op |
 | `tailcraft.notify` | Seeing the "new version available" notice when joining | op |
 | `tailcraft.admin` | All of the above | op |
-| `tailcat.admin` | Deprecated; grants `tailcraft.admin` so old permission setups keep working | op |
 
 ## Configuration
 
@@ -85,8 +84,6 @@ update-check: true   # once a day, check GitHub for a newer release and tell ops
 **Updates.** With `update-check` on, TailCraft checks the latest release of `CadenCopper/tailcraft` on GitHub at start and then daily. If there is a newer version, it logs one line and tells players with `tailcraft.notify` when they join. It only notifies: nothing is downloaded or installed. Set it to `false` to turn the check off.
 
 **Reload.** `/tailcraft reload` re-reads `config.yml`, `messages.yml` and `keys.yml` and lists what changed. Friends removed from `keys.yml` by hand are disconnected and kicked. If any file has an error, the old settings stay in use.
-
-**Upgrading from TailcatGate.** On first start TailCraft moves `plugins/TailcatGate/` to `plugins/TailCraft/`, so the server keeps its address and friends keep working. Delete the old `TailcatGate*.jar`: while it is still installed, TailCraft won't start its helper.
 
 Approved friends are stored in `plugins/TailCraft/keys.yml`. The server's identity is in `plugins/TailCraft/state/`. Back it up with your world: if it's lost, every friend has to run a new invite.
 

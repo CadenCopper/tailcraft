@@ -40,28 +40,10 @@ public final class TailCraftPlugin extends JavaPlugin implements Listener {
 
     @Override
     public void onEnable() {
-        messages = Messages.defaultsOnly(this); // no file access yet: the data folder may still need migrating
+        messages = Messages.defaultsOnly(this); // replaced once config and messages load
         TailCraftCommand command = new TailCraftCommand(this); // registered first so it answers even on early returns
         getCommand("tailcraft").setExecutor(command);
         getCommand("tailcraft").setTabCompleter(command);
-        // Checked first: with TailcatGate loaded, moving its folder would pull the data out from under it.
-        if (getServer().getPluginManager().getPlugin("TailcatGate") != null) {
-            getLogger().severe("TailcatGate is also installed. Remove TailcatGate*.jar from plugins/ and restart; not starting the helper.");
-            return;
-        }
-        // The Bukkit data folder is plugins/TailCraft; move the old one in before anything reads it.
-        try {
-            switch (DataMigration.migrate(getDataFolder().getParentFile().toPath())) {
-                case MOVED -> getLogger().info("Moved plugins/TailcatGate to plugins/TailCraft (server identity kept)");
-                case BOTH_PRESENT_USING_NEW -> getLogger().warning("plugins/TailcatGate is ignored; plugins/TailCraft is in use");
-                case NOTHING -> { }
-            }
-        } catch (RuntimeException e) {
-            getLogger().severe("Cannot move plugins/TailcatGate to plugins/TailCraft (" + e.getMessage()
-                    + "). TailCraft is disabled and the helper was not started.");
-            getServer().getPluginManager().disablePlugin(this);
-            return;
-        }
         YamlConfiguration cfg;
         try {
             cfg = ConfigMigrator.loadMigrated(this);
@@ -110,11 +92,6 @@ public final class TailCraftPlugin extends JavaPlugin implements Listener {
             getLogger().severe(PlainTextComponentSerializer.plainText().serialize(messages.raw("helper-unsupported-platform",
                     Map.of("platform", System.getProperty("os.name") + "/" + System.getProperty("os.arch")))));
             return;
-        }
-        try { // a leftover from the TailcatGate-era jar
-            Files.deleteIfExists(getDataFolder().toPath().resolve("bin/tailcat-gate-helper-linux-amd64"));
-        } catch (IOException e) {
-            getLogger().warning("Cannot delete the old bin/tailcat-gate-helper-linux-amd64: " + e.getMessage());
         }
         helper.start();
     }

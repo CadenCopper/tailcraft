@@ -131,59 +131,6 @@ Describe 'Get-WatchdogAction' {
     ) { Get-WatchdogAction $alive $f | Should -Be $want }
 }
 
-Describe 'Remove-LegacyTailcatGate' {
-    BeforeEach {
-        Mock Stop-ScheduledTask { }
-        Mock Unregister-ScheduledTask { }
-        Mock Get-CimInstance { }
-        Mock Get-Process { }
-        Mock Remove-Item { }
-    }
-    It 'unregisters the TailcatGate task when it exists' {
-        Mock Get-ScheduledTask { [pscustomobject]@{ TaskName = 'TailcatGate' } }
-        Remove-LegacyTailcatGate
-        Should -Invoke Stop-ScheduledTask -Times 1 -ParameterFilter { $TaskName -eq 'TailcatGate' }
-        Should -Invoke Unregister-ScheduledTask -Times 1 -ParameterFilter { $TaskName -eq 'TailcatGate' }
-    }
-    It 'does nothing when there is no legacy task or folder' {
-        Mock Get-ScheduledTask { }
-        Mock Test-Path { $false }
-        Remove-LegacyTailcatGate
-        Should -Invoke Unregister-ScheduledTask -Times 0
-        Should -Invoke Remove-Item -Times 0
-    }
-    It 'kills only tailcat processes under the legacy folder' {
-        Mock Get-ScheduledTask { }
-        Mock Stop-Process { }
-        Mock Get-Process {
-            [pscustomobject]@{ Id = 1; Path = "$LegacyInstallDir\tailcat.exe" }
-            [pscustomobject]@{ Id = 2; Path = "$InstallDir\tailcat.exe" }
-        }
-        Remove-LegacyTailcatGate
-        Should -Invoke Stop-Process -Times 1 -ParameterFilter { $Id -eq 1 }
-        Should -Invoke Stop-Process -Times 0 -ParameterFilter { $Id -eq 2 }
-    }
-    It 'deletes the legacy folder when present' {
-        Mock Get-ScheduledTask { }
-        Mock Test-Path { $true }
-        Remove-LegacyTailcatGate
-        Should -Invoke Remove-Item -Times 1 -ParameterFilter { $Path -eq $LegacyInstallDir }
-    }
-}
-
-Describe 'Join-Tailcat wrapper' {
-    It 'forwards -Address to Join-TailCraft' {
-        Mock Join-TailCraft { }
-        Join-Tailcat -Address 'tcAbC'
-        Should -Invoke Join-TailCraft -Times 1 -ParameterFilter { $Address -eq 'tcAbC' }
-    }
-    It 'forwards -Uninstall -RemoveKey' {
-        Mock Join-TailCraft { }
-        Join-Tailcat -Uninstall -RemoveKey
-        Should -Invoke Join-TailCraft -Times 1 -ParameterFilter { $Uninstall -and $RemoveKey }
-    }
-}
-
 Describe 'TailCraft install location' {
     It 'uses the TailCraft folder and task name' {
         $InstallDir | Should -BeLike '*\TailCraft'
@@ -193,28 +140,14 @@ Describe 'TailCraft install location' {
         Mock New-ScheduledTaskAction { $Argument }
         $arg = New-TailCraftTaskAction "$InstallDir\watchdog.ps1" 'tcAbC'
         $arg | Should -BeLike '*\TailCraft\watchdog.ps1*'
-        $arg | Should -Not -BeLike '*TailcatGate*'
     }
 }
 
-Describe 'Remove-LegacyTailcatGate failures' {
-    It 'warns instead of throwing when the folder cannot be deleted' {
-        Mock Get-ScheduledTask { }
-        Mock Get-CimInstance { }
-        Mock Get-Process { }
-        Mock Test-Path { $true }
-        Mock Remove-Item { throw 'locked' }
-        Mock Write-Host { }
-        { Remove-LegacyTailcatGate } | Should -Not -Throw
-        Should -Invoke Write-Host -ParameterFilter { "$Object" -like '*Could not fully remove*' }
-    }
-}
-
-Describe 'Join-TailCraft migration' {
+Describe 'Join-TailCraft install' {
     BeforeEach {
         $script:unregistered = @()
         $script:started = @()
-        Mock Get-ScheduledTask { if ($TaskName -eq 'TailcatGate') { [pscustomobject]@{ TaskName = 'TailcatGate' } } }
+        Mock Get-ScheduledTask { if ($TaskName -eq 'TailCraft') { [pscustomobject]@{ TaskName = 'TailCraft' } } }
         Mock Stop-ScheduledTask { }
         Mock Unregister-ScheduledTask { $script:unregistered += $TaskName }
         Mock Start-ScheduledTask { $script:started += $TaskName }
@@ -240,18 +173,17 @@ Describe 'Join-TailCraft migration' {
         function Register-ScheduledTask { param($TaskName, $Action, $Trigger, $Principal, $Settings, [switch]$Force) }
         Mock Register-ScheduledTask { }
     }
-    It 'keeps the old install and restarts it when the download fails' {
+    It 'restarts the existing TailCraft task when the download fails' {
         Mock Invoke-WebRequest { throw 'offline' }
         { Join-TailCraft -Address 'tcAbC' } | Should -Throw
-        $script:unregistered | Should -Not -Contain 'TailcatGate'
-        Should -Invoke Remove-Item -Times 0 -ParameterFilter { $Path -eq $LegacyInstallDir }
-        $script:started | Should -Contain 'TailcatGate'
+        $script:started | Should -Contain 'TailCraft'
+        Should -Invoke Register-ScheduledTask -Times 0
     }
-    It 'removes the old install once the new one works' {
+    It 'registers and starts the TailCraft task once the download checks out' {
         Mock Invoke-WebRequest { }
         Join-TailCraft -Address 'tcAbC'
-        $script:unregistered | Should -Contain 'TailcatGate'
-        Should -Invoke Remove-Item -Times 1 -ParameterFilter { $Path -eq $LegacyInstallDir }
-        $script:started | Should -Not -Contain 'TailcatGate'
+        Should -Invoke Register-ScheduledTask -Times 1 -ParameterFilter { $TaskName -eq 'TailCraft' }
+        $script:started | Should -Contain 'TailCraft'
+        $script:unregistered | Should -BeNullOrEmpty
     }
 }

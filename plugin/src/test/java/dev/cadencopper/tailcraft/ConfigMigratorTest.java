@@ -36,16 +36,6 @@ class ConfigMigratorTest {
     }
 
     @Test
-    void migrate_dropsLegacyScriptUrlAndUsesDefault() throws Exception {
-        YamlConfiguration user = yaml("join-script-url: \"https://a\"\n");
-        java.util.List<String> info = new java.util.ArrayList<>();
-        assertTrue(ConfigMigrator.migrate(user, defaults(), info::add));
-        assertEquals("https://w", user.getString("join-script-url-windows"));
-        assertFalse(user.contains("join-script-url"));
-        assertEquals(1, info.size());
-    }
-
-    @Test
     void migrate_keepsUnknownKeys() throws Exception {
         YamlConfiguration user = yaml("foo: 1\n");
         ConfigMigrator.migrate(user, defaults());
@@ -62,21 +52,5 @@ class ConfigMigratorTest {
         YamlConfiguration user = yaml("# mine\ntarget: \"192.0.2.10\"\n");
         ConfigMigrator.migrate(user, defaults());
         assertTrue(user.saveToString().contains("# mine"));
-    }
-
-    @Test
-    void migrate_existingWindowsUrlWins() throws Exception {
-        YamlConfiguration user = yaml("join-script-url: \"https://old\"\njoin-script-url-windows: \"https://new\"\n");
-        ConfigMigrator.migrate(user, defaults());
-        assertEquals("https://new", user.getString("join-script-url-windows"));
-        assertFalse(user.contains("join-script-url"));
-    }
-
-    @Test
-    void migrate_legacyRuleSkippedWhenVersioned() throws Exception {
-        YamlConfiguration user = yaml("config-version: 1\njoin-script-url: \"https://old\"\n");
-        ConfigMigrator.migrate(user, defaults());
-        assertEquals("https://w", user.getString("join-script-url-windows"));
-        assertEquals("https://old", user.getString("join-script-url"));
     }
 }

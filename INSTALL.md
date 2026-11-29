@@ -34,11 +34,9 @@ The script checks that the server is Linux x86_64 or aarch64 and has a `plugins/
 **By hand** (any host, including hosting panels):
 
 1. Build: `cd plugin && ./gradlew build`. The jar is `plugin/build/libs/TailCraft-<version>.jar`.
-2. Copy it into the server's `plugins/` folder and delete any older `TailcatGate*.jar` and `TailCraft-*.jar`.
+2. Copy it into the server's `plugins/` folder and delete any older `TailCraft-*.jar`.
 3. Restart the server with a full stop and start. `/reload` is not supported.
 4. In the log, look for `[TailCraft] Helper ready at address …`.
-
-**Upgrading from TailcatGate.** Install TailCraft the same way. On first start it moves `plugins/TailcatGate/` to `plugins/TailCraft/`, so the server keeps its address and every friend keeps working. Make sure no `TailcatGate*.jar` is left in `plugins/` (both methods above delete it): while it is installed, TailCraft won't start its helper.
 
 Shared game hosts must allow plugins to run a bundled program and to make outbound UDP connections. This is untested on panels.
 

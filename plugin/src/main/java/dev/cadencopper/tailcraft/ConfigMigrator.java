@@ -24,12 +24,6 @@ final class ConfigMigrator {
     /** As above; info receives one line per notable change worth logging. */
     static boolean migrate(YamlConfiguration user, YamlConfiguration defaults, Consumer<String> info) {
         boolean changed = false;
-        // Every pre-rename URL points at a script defining only Join-Tailcat, so it is dropped, not carried over.
-        if (!user.contains("config-version") && user.contains("join-script-url")) {
-            user.set("join-script-url", null);
-            info.accept("Replaced the pre-TailCraft join-script-url with the TailCraft installer URL");
-            changed = true;
-        }
         for (String key : defaults.getKeys(true)) {
             if (defaults.isConfigurationSection(key) || user.contains(key)) continue;
             user.set(key, defaults.get(key));
