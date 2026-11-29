@@ -87,3 +87,72 @@ Y
   [[ $output == *"no earlier release"* ]]
   [ "$(writes)" -eq 0 ]
 }
+
+withdraw_fixture() {
+  make_release v1.0.0 "# 1.0.0 notes"
+  asset v1.0.0 TailCraft-1.0.0.jar "jar"
+  asset v1.0.0 join.ps1 "old-ps1"
+  asset v1.0.0 join.sh "old-sh"
+  asset v1.0.0 tailcat-darwin-arm64 "tc"
+  asset v1.0.0 SHA256SUMS "stale"
+  make_release v1.0.1 "# 1.0.1 notes"
+  asset v1.0.1 join.ps1 "new-ps1"
+  asset v1.0.1 join.sh "new-sh"
+}
+
+sums() { (cd "$GH_STATE/v1.0.0" && for f in join.ps1 join.sh tailcat-darwin-arm64; do shasum -a 256 "$f"; done); }
+
+@test "withdraw removes the jar, swaps the scripts and rewrites SHA256SUMS" {
+  withdraw_fixture
+  run ci/withdraw.sh o/r v1.0.0 v1.0.1 "bad gate"
+  [ "$status" -eq 0 ]
+  [ ! -e "$GH_STATE/v1.0.0/TailCraft-1.0.0.jar" ]
+  [ "$(cat "$GH_STATE/v1.0.0/join.ps1")" = new-ps1 ]
+  [ "$(cat "$GH_STATE/v1.0.0/join.sh")" = new-sh ]
+  [ "$(cat "$GH_STATE/v1.0.0/SHA256SUMS")" = "$(sums)" ]
+  body=$(cat "$GH_STATE/v1.0.0/body.md")
+  [[ $body == "> **Withdrawn:** bad gate. Use [v1.0.1](https://github.com/o/r/releases/tag/v1.0.1) instead."* ]]
+  [[ $body == *"# 1.0.0 notes"* ]]
+  [ "$(cat "$GH_STATE/v1.0.1/join.ps1")" = new-ps1 ]
+}
+
+@test "withdraw twice changes nothing more" {
+  withdraw_fixture
+  ci/withdraw.sh o/r v1.0.0 v1.0.1 "bad gate"
+  first=$(cat "$GH_STATE/v1.0.0/SHA256SUMS")
+  run ci/withdraw.sh o/r v1.0.0 v1.0.1 "bad gate"
+  [ "$status" -eq 0 ]
+  [ "$(grep -c 'Withdrawn' "$GH_STATE/v1.0.0/body.md")" -eq 1 ]
+  [ "$(cat "$GH_STATE/v1.0.0/SHA256SUMS")" = "$first" ]
+}
+
+@test "withdraw refuses a bad replacement before any change" {
+  withdraw_fixture
+  make_release v1.0.2 "draft" draft
+  make_release v1.0.3 "> **Withdrawn:** also bad. Use [v1.0.4](u) instead."
+  for args in "v1.0.1 v1.0.0" "v1.0.0 v1.0.0" "v1.0.0 v9.9.9" "v1.0.0 v1.0.2" "v1.0.0 v1.0.3" "v1.0.0 1.0.1" "v9.0.0 v9.9.9"; do
+    # shellcheck disable=SC2086
+    run ci/withdraw.sh o/r $args "reason"
+    [ "$status" -ne 0 ] || { echo "accepted: $args"; false; }
+  done
+  [ "$(writes)" -eq 0 ]
+  [ -e "$GH_STATE/v1.0.0/TailCraft-1.0.0.jar" ]
+}
+
+@test "withdraw refuses a multi-line, empty or 201-character reason" {
+  withdraw_fixture
+  for reason in "$(printf 'line one\nline two')" "" "$(printf 'x%.0s' $(seq 201))"; do
+    run ci/withdraw.sh o/r v1.0.0 v1.0.1 "$reason"
+    [ "$status" -ne 0 ]
+  done
+  [ "$(writes)" -eq 0 ]
+}
+
+@test "a reason with \$(...) and backticks is written as text, never run" {
+  withdraw_fixture
+  cd "$BATS_TEST_TMPDIR"
+  run "$BATS_TEST_DIRNAME/withdraw.sh" o/r v1.0.0 v1.0.1 'gate $(touch pwned) `touch pwned2`'
+  [ "$status" -eq 0 ]
+  [ ! -e pwned ] && [ ! -e pwned2 ]
+  grep -qF 'gate $(touch pwned) `touch pwned2`. Use' "$GH_STATE/v1.0.0/body.md"
+}

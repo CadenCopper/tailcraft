@@ -42,7 +42,9 @@ case $sub in
     done ;;
   upload)
     t=$1; shift; echo "gh release upload $t" >> "$LOG"
-    for f in "$@"; do [ "$f" = --clobber ] || cp "$f" "$GH_STATE/$t/"; done ;;
+    while [ $# -gt 0 ]; do
+      case $1 in --repo) shift ;; --clobber) ;; *) cp "$1" "$GH_STATE/$t/" ;; esac; shift
+    done ;;
   delete-asset)
     echo "gh release delete-asset $1 $2" >> "$LOG"; rm -f "$GH_STATE/$1/$2" ;;
   *) echo "fake gh: unsupported release $sub" >&2; exit 2 ;;
