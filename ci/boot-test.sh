@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Boots a real Paper server with the plugin jar.
-# Usage: ci/boot-test.sh [--expect-unsupported] <paper-version> <jar>
+# Usage: ci/boot-test.sh [--expect-unsupported] <paper-version|latest> <jar>
+# "latest" is the newest stable Paper release, so a new Paper version gets tested before anyone reports it.
 # Normal mode passes on "Helper ready"; --expect-unsupported (macOS) passes when the helper is
 # refused cleanly: unsupported-platform log, plugin still enabled, `tailcraft status` says so.
 set -euo pipefail
@@ -26,6 +27,16 @@ fail() {
   exit 1
 }
 
+if [ "$version" = latest ]; then
+  version=$(curl -fsSL --retry 3 --max-time 60 https://fill.papermc.io/v3/projects/paper | python3 -c '
+import json, re, sys
+for group in json.load(sys.stdin)["versions"].values():
+    for v in group:
+        if re.fullmatch(r"[0-9.]+", v):
+            print(v); sys.exit(0)
+sys.exit(1)') || fail "could not find the latest stable Paper version"
+  echo "latest stable Paper is $version"
+fi
 meta=$(curl -fsSL --retry 3 --max-time 120 "https://fill.papermc.io/v3/projects/paper/versions/$version/builds/latest") ||
   fail "could not fetch Paper build info for $version"
 read -r url sha < <(printf '%s' "$meta" | python3 -c '
@@ -74,8 +85,34 @@ if [ "$expect_unsupported" = 1 ]; then
   echo 'tailcraft status' >&3
   need 'not supported on this platform' 30 "status did not report the unsupported platform"
   ! grep -q 'Helper ready at address' "$log" || fail "helper started on an unsupported platform"
+  echo 'tailcraft invite' >&3
+  need 'has no address yet' 30 "invite did not explain the missing address"
 else
   need '\[TailCraft\] Helper ready at address' 180 "helper never became ready"
+  echo 'tailcraft status' >&3
+  need 'Helper:.*up for' 30 "status did not report the helper as up"
+  echo 'tailcraft invite' >&3
+  need 'Join-TailCraft -Address' 30 "invite did not print the Windows line"
+  need 'bash -s --' 30 "invite did not print the Linux and macOS line"
+  # Notch is a public Mojang account; the lookup needs the internet, like a real add does
+  echo "tailcraft add Notch nodekey:$(printf 'ab%.0s' $(seq 32))" >&3
+  need 'Added Notch' 60 "add did not finish"
+  echo 'tailcraft list' >&3
+  need 'Notch.*invited' 30 "list did not show the added friend"
+  echo 'tailcraft remove Notch' >&3
+  need 'Removed Notch' 30 "remove did not finish"
+fi
+# The other commands, so a Paper API change that breaks one shows up here
+echo 'tailcraft help' >&3
+need 'TailCraft commands' 30 "help did not answer"
+echo 'tailcraft list' >&3
+need 'No friends yet' 30 "list did not answer"
+echo 'tailcraft reload' >&3
+need 'Reloaded' 30 "reload did not answer"
+# Command errors are caught by Paper and only logged, so look for them
+if grep -E -e 'Unhandled exception executing command' -e 'generated an exception while executing task' \
+  -e 'NoSuchMethodError' -e 'NoSuchFieldError' -e 'NoClassDefFoundError' -e 'AbstractMethodError' "$log"; then
+  fail "an error was logged while running the commands"
 fi
 
 echo stop >&3

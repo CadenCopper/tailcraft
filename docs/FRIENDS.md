@@ -95,7 +95,7 @@ bash tailcraft-join.sh '<the address from your line>'
 
 In `less`, press `q` to quit.
 
-Every release also lists a SHA-256 fingerprint for each file in `SHA256SUMS` on the release page. To compare, run `Get-FileHash "$env:TEMP\tailcraft-join.ps1"` on Windows or `shasum -a 256 tailcraft-join.sh` on Linux and macOS.
+Every release also lists a SHA-256 fingerprint for each file in `SHA256SUMS` on the release page. To compare, run `Get-FileHash "$env:TEMP\tailcraft-join.ps1"` on Windows or `shasum -a 256 tailcraft-join.sh` on Linux and macOS. For an extra check that the file was built by TailCraft's own release process, see [SECURITY.md](../SECURITY.md#checking-a-download).
 
 ## Check that it's running
 

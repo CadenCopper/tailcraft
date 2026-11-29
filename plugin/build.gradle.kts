@@ -1,5 +1,6 @@
 plugins {
     java
+    jacoco
 }
 
 group = "dev.cadencopper"
@@ -56,4 +57,15 @@ tasks.processResources {
 }
 
 tasks.jar { archiveBaseName.set("TailCraft") }
-tasks.test { useJUnitPlatform() }
+tasks.test {
+    useJUnitPlatform()
+    finalizedBy(tasks.jacocoTestReport)
+}
+tasks.jacocoTestReport {
+    reports { xml.required.set(true); csv.required.set(true) }
+}
+// A floor just under today's coverage, so it can't quietly drop; raise it when tests are added.
+tasks.jacocoTestCoverageVerification {
+    violationRules { rule { limit { counter = "LINE"; minimum = "0.34".toBigDecimal() } } }
+}
+tasks.check { dependsOn(tasks.jacocoTestCoverageVerification) }

@@ -56,7 +56,21 @@ bats join/join.bats deploy/*.bats && shellcheck -s bash join/join.sh deploy/*.sh
 
 ## CI
 
-`.github/workflows/ci.yml` runs on every push and pull request: Go (`vet`, `test -race`), the Gradle build, Pester under Windows PowerShell 5.1 and `pwsh`, bats and shellcheck on Linux and macOS, and a real Paper boot test. `ci/boot-test.sh [--expect-unsupported] <paper-version> <jar>` downloads Paper, loads the jar and waits for `[TailCraft] Helper ready`. CI runs it on Paper 1.21.8 (Java 21) and 26.3 (Java 25). On macOS the helper is not supported, so there `--expect-unsupported` checks the plugin refuses it cleanly and stays enabled. It needs no secrets.
+`.github/workflows/ci.yml` runs on every push and pull request, and every Monday so a new Paper build that breaks TailCraft shows up without a code change. It runs Go (`vet`, `test -race`), the Gradle build, Pester under Windows PowerShell 5.1 and `pwsh`, bats and shellcheck on Linux and macOS, and a real Paper boot test. It needs no secrets.
+
+**Boot test.** `ci/boot-test.sh [--expect-unsupported] <paper-version|latest> <jar>` downloads that version's newest Paper build, checks its SHA-256, and starts it with the jar. It waits for `[TailCraft] Helper ready`, then runs `status`, `invite`, `add Notch <key>` (a real Mojang lookup), `list`, `remove Notch`, `help` and `reload` from the console. It fails if any of them doesn't answer or Paper logs an error. CI runs it on every stable Paper release from 1.21.8 to 26.3 and on `latest`, the newest stable release. On macOS the helper is not supported, so there `--expect-unsupported` checks the plugin refuses it cleanly, stays enabled and still answers its commands.
+
+Older 1.21 releases (1.21.1, 1.21.4 and 1.21.7) also booted and answered every command in a local macOS run, but they are not tested in CI, so the documented floor stays 1.21.8, the version the plugin compiles against. Adding a Paper release is one line in the `boot` matrix.
+
+**Coverage.** Each run's summary page shows it, and CI fails if it drops below a floor set just under today's level:
+
+| Part | Measured by | Floor |
+|---|---|---|
+| Helper (Go) | `go test -coverprofile` | 62% of statements |
+| Plugin (Java) | JaCoCo; the floor is in `plugin/build.gradle.kts`, so `./gradlew build` checks it locally | 34% of lines |
+| `join.ps1` | Pester code coverage, on PowerShell 7 | 79% of commands |
+
+The plugin's number is low because `TailCraftCommand`, `TailCraftPlugin` and `HelperProcess` only run inside a real server; the boot test covers them instead. Most of the logic they call is at or near 100% (keys, invites, completions, updates); `Messages` (67%) and `ConfigMigrator` (38%) are the gaps worth filling first. `join.sh` has no coverage number: bats can't measure it, and its 31 tests matter more. Raise a floor when you add tests.
 
 ## Private-repo limits
 
@@ -66,7 +80,7 @@ While `CadenCopper/tailcraft` is private, GitHub serves its release assets only 
 - Friend invites don't: they download `join.ps1` or `join.sh` from the release. Set `join-script-url-windows` and `join-script-url-unix` to another https copy to test before then.
 - Mac friends can't install: they also need the macOS tailcat binaries from the release.
 - The update checker finds nothing: the GitHub API returns 404.
-- Build attestations and private vulnerability reporting are unavailable.
+- Build attestations and private vulnerability reporting are unavailable. The release workflow skips the attestation step while the repository is private.
 
 ## Operations
 

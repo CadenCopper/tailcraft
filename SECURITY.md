@@ -8,6 +8,16 @@ Never report a vulnerability in a public issue, pull request or discussion.
 
 Include what you found, how to reproduce it, and which version you tested. Leave out real server addresses, node keys and player names. You'll get a reply as soon as the maintainer can, and a fix is released before the details are made public.
 
+## Checking a download
+
+Every release lists the SHA-256 of each file in `SHA256SUMS`. The friend scripts also check the tailcat they download against fingerprints built into the script.
+
+Releases made after the repository went public also carry a GitHub build attestation, which proves the file was built by this repository's release workflow from the tagged commit. To check one with the [GitHub CLI](https://cli.github.com/):
+
+```bash
+gh attestation verify TailCraft-<version>.jar --repo CadenCopper/tailcraft
+```
+
 ## Scope
 
 - the helper (the bundled Go program that runs the tunnel);
