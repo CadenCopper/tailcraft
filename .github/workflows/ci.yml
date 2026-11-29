@@ -98,7 +98,7 @@ jobs:
       # Coverage is measured on PowerShell 7 only: on 5.1 it is much slower and covers the same lines
       - run: |
           Import-Module Pester -MinimumVersion 5.0 -MaximumVersion 5.99.99
-          $floor = 70 # just under today's coverage, so it can't quietly drop; raise it when tests are added
+          $floor = 79 # just under today's coverage, so it can't quietly drop; raise it when tests are added
           $c = New-PesterConfiguration
           $c.Run.Path = 'join/join.Tests.ps1'
           $c.Run.PassThru = $true

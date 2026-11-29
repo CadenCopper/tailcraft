@@ -68,7 +68,7 @@ Older 1.21 releases (1.21.1, 1.21.4 and 1.21.7) also booted and answered every c
 |---|---|---|
 | Helper (Go) | `go test -coverprofile` | 62% of statements |
 | Plugin (Java) | JaCoCo; the floor is in `plugin/build.gradle.kts`, so `./gradlew build` checks it locally | 34% of lines |
-| `join.ps1` | Pester code coverage, on PowerShell 7 | 70% of commands |
+| `join.ps1` | Pester code coverage, on PowerShell 7 | 79% of commands |
 
 The plugin's number is low because `TailCraftCommand`, `TailCraftPlugin` and `HelperProcess` only run inside a real server; the boot test covers them instead. Most of the logic they call is at or near 100% (keys, invites, completions, updates); `Messages` (67%) and `ConfigMigrator` (38%) are the gaps worth filling first. `join.sh` has no coverage number: bats can't measure it, and its 31 tests matter more. Raise a floor when you add tests.
 
