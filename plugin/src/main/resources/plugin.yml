@@ -2,7 +2,6 @@ name: TailCraft
 version: '${version}'
 main: dev.cadencopper.tailcraft.TailCraftPlugin
 api-version: '1.21'
-softdepend: [TailcatGate]
 description: Private encrypted tunnel so approved friends can join your Paper server without port forwarding
 authors: [CadenCopper]
 website: https://github.com/CadenCopper/tailcraft
@@ -43,8 +42,3 @@ permissions:
       tailcraft.status: true
       tailcraft.reload: true
       tailcraft.notify: true
-  tailcat.admin:
-    description: 'Deprecated: use tailcraft.admin'
-    default: op
-    children:
-      tailcraft.admin: true

@@ -1,6 +1,5 @@
 # TailCraft friend installer. Run via the invite line:
 #   irm '<this script url>' | iex; Join-TailCraft -Address '<address>'
-# (Join-Tailcat is kept as a wrapper so older invites still work.)
 # This file only DEFINES functions; nothing runs until Join-TailCraft is called.
 #
 # tailcat CLI facts (checked against Homebrew tailcat v0.7.0 and source @ e00cdde6ff78):
@@ -28,9 +27,6 @@ $Sha256 = @{
 }
 $InstallDir = "$env:LOCALAPPDATA\TailCraft"
 $TaskName   = 'TailCraft'
-# The pre-rename install. Its key lives in %AppData%\tailcat\keys (tailcat's own), so it is never touched here.
-$LegacyInstallDir = "$env:LOCALAPPDATA\TailcatGate"
-$LegacyTaskName   = 'TailcatGate'
 $LocalPort  = 25565
 
 # Same rule as the plugin's InviteBuilder.isSafeAddress. No leading '-' so it can never be read as a flag.
@@ -88,41 +84,9 @@ function Stop-TailCraft([string]$exe) {
     Get-Process tailcat -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exe } | Stop-Process -Force
 }
 
-# Stops the old TailcatGate task, watchdog and forward (frees the port) but keeps them installed.
-function Stop-LegacyTailcatGate {
-    if (Get-ScheduledTask -TaskName $LegacyTaskName -ErrorAction SilentlyContinue) {
-        Stop-ScheduledTask -TaskName $LegacyTaskName -ErrorAction SilentlyContinue
-    }
-    Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" -ErrorAction SilentlyContinue |
-        Where-Object { $_.CommandLine -like "*$LegacyInstallDir\watchdog.ps1*" } |
-        ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
-    $old = @(Get-Process tailcat -ErrorAction SilentlyContinue |
-        Where-Object { $_.Path -and $_.Path.StartsWith("$LegacyInstallDir\", [StringComparison]::OrdinalIgnoreCase) })
-    $old | ForEach-Object { Stop-Process -Id $_.Id -Force -ErrorAction SilentlyContinue }
-    # Stop-Process returns before the process is gone; wait so the folder is not locked.
-    $old | ForEach-Object { Wait-Process -Id $_.Id -Timeout 5 -ErrorAction SilentlyContinue }
-}
-
-# Removes the old TailcatGate task, its forward and its folder. Safe to run when none exist.
-# Never throws: by the time this runs the new install already works.
-function Remove-LegacyTailcatGate {
-    Stop-LegacyTailcatGate
-    try {
-        if (Get-ScheduledTask -TaskName $LegacyTaskName -ErrorAction SilentlyContinue) {
-            Unregister-ScheduledTask -TaskName $LegacyTaskName -Confirm:$false
-        }
-        if (Test-Path $LegacyInstallDir) { Remove-Item -Recurse -Force $LegacyInstallDir }
-    } catch {
-        Write-Host "Could not fully remove the old TailcatGate install ($_). TailCraft is installed; you can delete $LegacyInstallDir yourself."
-    }
-}
-
 function New-TailCraftTaskAction([string]$watchdog, [string]$Address) {
     return New-ScheduledTaskAction -Execute 'conhost.exe' -Argument "--headless powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$watchdog`" -Address $Address"
 }
-
-# Old invites say Join-Tailcat; keep them working.
-function Join-Tailcat { Join-TailCraft @args }
 
 function Join-TailCraft {
     [CmdletBinding(DefaultParameterSetName = 'Install')]
@@ -140,12 +104,10 @@ function Join-TailCraft {
         if (Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue) {
             Unregister-ScheduledTask -TaskName $TaskName -Confirm:$false
         }
-        $keyExe = @($exe, (Join-Path $LegacyInstallDir 'tailcat.exe')) | Where-Object { Test-Path $_ } | Select-Object -First 1
         if ($RemoveKey) {
-            if ($keyExe -and (Remove-ClientKey $keyExe)) { Write-Host 'Your tailcat key was deleted.' }
+            if ((Test-Path $exe) -and (Remove-ClientKey $exe)) { Write-Host 'Your tailcat key was deleted.' }
             else { Write-Host "Could not delete your tailcat key. It is still in $env:APPDATA\tailcat\keys." }
         }
-        Remove-LegacyTailcatGate
         if (Test-Path $InstallDir) { Remove-Item -Recurse -Force $InstallDir }
         Write-Host 'TailCraft removed.'
         return
@@ -160,10 +122,6 @@ function Join-TailCraft {
     # 2. Port check. Stop our own task first so it does not count as a conflict.
     $hadTask = [bool](Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue)
     Stop-TailCraft $exe
-    # The old forward holds the port, so stop it before the port check. It is only removed once the
-    # new install works, so a failed install does not leave a migrating friend with nothing.
-    $hadLegacy = [bool](Get-ScheduledTask -TaskName $LegacyTaskName -ErrorAction SilentlyContinue)
-    Stop-LegacyTailcatGate
     $installed = $false
     try {
         Start-Sleep -Seconds 1
@@ -200,15 +158,10 @@ function Join-TailCraft {
         Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger $trigger -Principal $principal -Settings $settings -Force | Out-Null
         Start-ScheduledTask -TaskName $TaskName
         $installed = $true
-        Remove-LegacyTailcatGate
     } finally {
         # Do not leave a friend who had a working setup with nothing running.
         if ($hadTask -and -not $installed) {
             try { Start-ScheduledTask -TaskName $TaskName } catch { Write-Host "Could not restart the old TailCraft task: $_" }
-        }
-        if ($hadLegacy -and -not $installed -and (Get-ScheduledTask -TaskName $LegacyTaskName -ErrorAction SilentlyContinue)) {
-            Write-Host 'The TailCraft install did not finish, so your old TailcatGate setup was started again. Run this again to retry.'
-            try { Start-ScheduledTask -TaskName $LegacyTaskName } catch { Write-Host "Could not restart the old TailcatGate task: $_" }
         }
     }
 

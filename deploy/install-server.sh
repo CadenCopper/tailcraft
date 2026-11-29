@@ -57,7 +57,7 @@ fi
 scp -q "$jar" "$host:$dir/plugins/TailCraft.jar.new"
 ssh "$host" bash -s -- "$dir" "$svc" <<'EOF'
 set -e; d=$1; svc=$2
-rm -f "$d"/plugins/TailcatGate*.jar "$d"/plugins/TailCraft-*.jar
+rm -f "$d"/plugins/TailCraft-*.jar
 mv "$d/plugins/TailCraft.jar.new" "$d/plugins/TailCraft.jar"
 chown --reference="$d/plugins" "$d/plugins/TailCraft.jar" 2>/dev/null || true
 if [ -z "$svc" ]; then
