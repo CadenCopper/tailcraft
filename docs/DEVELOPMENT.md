@@ -23,8 +23,25 @@ cd plugin && JAVA_HOME=/opt/homebrew/opt/openjdk@21 ./gradlew build   # plugin/b
 The logon task runs `%LOCALAPPDATA%\TailCraft\watchdog.ps1` (written by join.ps1). It pings Minecraft through the tunnel every 30 s and restarts `tailcat forward` after 2 failed pings, because a running forward never reconnects after a server restart.
 Tests: `pwsh -c "Invoke-Pester join/join.Tests.ps1"`
 
+**tailcat CLI facts** both scripts rely on (checked against tailcat v0.8.0):
+
+- `tailcat genkey --list` prints one saved key NAME per line (no extension, no header);
+  nothing is printed when there are none.
+- `tailcat genkey --client --key=client-default` writes <config>/tailcat/keys/client-default.private.json,
+  prints "# wrote file to <path>" then a line `nodekey:<64 hex>` (the public key). If the key
+  exists it refuses (exit 1) unless --force; we never pass --force.
+- `tailcat printpub` prints `nodekey:<64 hex>` for client-default. With no client-default it prints
+  a throwaway ephemeral key instead, so we only call it after `genkey --list` shows client-default.
+- Client modes (incl. `forward` and `printpub`) load "client-default" automatically, so we pass no --key.
+  (--key is a global flag: `tailcat --key=<file> <subcommand>`.)
+- <config> is os.UserConfigDir: %AppData% on Windows, so keys live in %AppData%\tailcat\keys.
+- <address> is a tailcat short address (tc...) or a DNS name with a tailcat= TXT record.
+- A forward meows to the server once per process; after a server restart the server forgets it and
+  the old process never recovers. So the logon task runs watchdog.ps1, which restarts the forward
+  when a Minecraft status ping through it stops answering.
+
 `join/join.sh` is the Linux and macOS installer: `curl -fsSL '<url>' | bash -s -- '<address>'`. It installs into `~/.local/share/tailcraft` (Linux, a systemd user service `tailcraft.service`) or `~/Library/Application Support/TailCraft` (macOS, LaunchAgent `dev.cadencopper.tailcraft`) and runs the same watchdog as Windows (`watchdog.sh`). Linux gets tailcat v0.8.0 from tailcat's own release; macOS gets it from our public release (`TAILCRAFT_VERSION`, filled in by the release workflow) and refuses to install until one exists.
-Tests: `bats join/join.bats` and `shellcheck -s bash join/join.sh` (`brew install bats-core shellcheck`; needs `python3`). bats runs on macOS `/bin/bash` 3.2, which is the oldest bash the script must support. `join/fixtures/slp-reply.bin` is a real status reply from dev with 0 players online (no names or UUIDs).
+Tests: `bats join/join.bats` and `shellcheck -s bash join/join.sh` (`brew install bats-core shellcheck`; needs `python3`). bats runs on macOS `/bin/bash` 3.2, which is the oldest bash the script must support. `join/fixtures/slp-reply.bin` is a real status reply from a test server with 0 players online (no names or UUIDs).
 
 ## Tests
 
@@ -75,6 +92,12 @@ Paths are relative to the server directory. Stop the server before editing any f
 - Connection throttle: every tunnel arrives from 127.0.0.1, which Paper exempts; no change needed.
 - Windows (tested 2026-11-17 on Windows, phone hotspot): no SmartScreen or Defender prompt on install. Windows Security asks to allow `tailcat.exe` on first run; either answer works (declining or Esc means relay only, no direct path). No console window at logon.
 - `Stop-ScheduledTask TailCraft` stops the watchdog but leaves `tailcat.exe` running, so the tunnel stays up. To really stop it, use `Join-TailCraft -Uninstall` or `Stop-Process -Name tailcat`. `Start-ScheduledTask TailCraft` clears the leftover on its own (the watchdog kills old forwards when it starts).
+
+**Code signing (not done; nothing bought).** What signing would and wouldn't change, checked 2026-11-29:
+- The invite line (`irm ... | iex`) and the read-first path in docs/FRIENDS.md (`Get-Content -Raw ... | iex`) run script *text*. PowerShell checks no signature for text, so signing `join.ps1` changes nothing for either. It would only matter for someone running a saved `join.ps1` as a file under an `AllSigned` or `RemoteSigned` policy.
+- `tailcat.exe` is Tailscale's binary, downloaded from their release and checked by hash. Signing it isn't ours to do. The 2026-11-17 Windows test showed no SmartScreen or Defender prompt.
+- Windows signing, if wanted: Microsoft's Artifact Signing (formerly Trusted Signing) accepts individual developers in the US or Canada, on a paid pay-as-you-go Azure subscription. Basic includes 5,000 signatures a month. Microsoft's pricing page showed no price when checked, so see the Azure pricing calculator. Classic code-signing certificates from a CA cost more and need a hardware token.
+- macOS: signing and notarizing `tailcat-darwin-*` needs the Apple Developer Program, $99 a year for an individual. A file `curl` downloads gets no quarantine flag, so Gatekeeper doesn't stop it today. This is untested until the repo is public.
 
 **Known gaps.**
 - Invites carry the short address, so each friend's forward fetches the DERP map from tailcat.dev when it starts.

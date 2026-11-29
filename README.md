@@ -8,6 +8,8 @@ TailCraft is a Paper plugin that gives your server a private, encrypted tunnel b
 
 **Install:** [INSTALL.md](INSTALL.md) has the steps for server owners and a ready-to-send message for friends.
 
+**For friends:** [docs/FRIENDS.md](docs/FRIENDS.md) explains in plain words what the setup line does, what it creates, and how to read the script before you run it.
+
 ## How it works
 
 ```
@@ -21,7 +23,7 @@ TailCraft is a Paper plugin that gives your server a private, encrypted tunnel b
 ```
 
 1. The plugin starts a small bundled helper that gives the server a permanent tailcat address. Both sides connect outward, so the router needs no forwarded port.
-2. A friend pastes the line from `/tailcraft invite` into PowerShell (Windows) or a terminal (Linux, and macOS once TailCraft has a public release). It installs tailcat, creates the friend's key, and sets up a background service that starts the tunnel at login (a hidden scheduled task on Windows, a systemd user service on Linux, a LaunchAgent on macOS).
+2. A friend pastes the line from `/tailcraft invite` into PowerShell (Windows) or a terminal (Linux, and macOS once TailCraft has a public release). It explains each of its five steps as it goes: it installs tailcat, creates the friend's key, and sets up a background service that starts the tunnel at login (a hidden scheduled task on Windows, a systemd user service on Linux, a LaunchAgent on macOS).
 3. You approve their key with `/tailcraft add <name> <key>`. That also whitelists their Minecraft account.
 4. Paper sees every tunnel player as coming from `127.0.0.1`. The usual whitelist, bans and permissions all still apply.
 

@@ -1,22 +1,15 @@
-# TailCraft friend installer. Run via the invite line:
-#   irm '<this script url>' | iex; Join-TailCraft -Address '<address>'
-# This file only DEFINES functions; nothing runs until Join-TailCraft is called.
+# TailCraft setup for Windows: lets you join a friend's Minecraft server.
 #
-# tailcat CLI facts (checked against tailcat v0.8.0):
-#  - `tailcat genkey --list` prints one saved key NAME per line (no extension, no header);
-#    nothing is printed when there are none.
-#  - `tailcat genkey --client --key=client-default` writes <config>/tailcat/keys/client-default.private.json,
-#    prints "# wrote file to <path>" then a line `nodekey:<64 hex>` (the public key). If the key
-#    exists it refuses (exit 1) unless --force; we never pass --force.
-#  - `tailcat printpub` prints `nodekey:<64 hex>` for client-default. With no client-default it prints
-#    a throwaway ephemeral key instead, so we only call it after `genkey --list` shows client-default.
-#  - Client modes (incl. `forward` and `printpub`) load "client-default" automatically, so we pass no --key.
-#    (--key is a global flag: `tailcat --key=<file> <subcommand>`.)
-#  - <config> is os.UserConfigDir: %AppData% on Windows, so keys live in %AppData%\tailcat\keys.
-#  - <address> is a tailcat short address (tc...) or a DNS name with a tailcat= TXT record.
-#  - A forward meows to the server once per process; after a server restart the server forgets it and
-#    the old process never recovers. So the logon task runs watchdog.ps1, which restarts the forward
-#    when a Minecraft status ping through it stops answering.
+# What it does when you run Join-TailCraft -Address '<address>':
+#   1. Checks that port 25565 on this PC is free.
+#   2. Downloads tailcat, Tailscale's open-source tunnel program, from github.com/tailscale/tailcat,
+#      and checks its SHA-256 fingerprint against the one written below ($Sha256).
+#   3. Puts it in %LOCALAPPDATA%\TailCraft, with watchdog.ps1, which restarts the tunnel if it stops working.
+#   4. Makes your key (or reuses it) and shows the public half for you to send to the server owner.
+#   5. Adds a scheduled task named TailCraft that starts the tunnel when you log in.
+# It needs no admin rights and changes nothing outside your own user account.
+# Join-TailCraft -Uninstall removes all of it again. Nothing runs until you call Join-TailCraft.
+# A plain-language guide: https://github.com/CadenCopper/tailcraft/blob/main/docs/FRIENDS.md
 #
 # Compatible with Windows PowerShell 5.1 (no ??, ternary or &&). ASCII only.
 
@@ -109,7 +102,7 @@ function Join-TailCraft {
             else { Write-Host "Could not delete your tailcat key. It is still in $env:APPDATA\tailcat\keys." }
         }
         if (Test-Path $InstallDir) { Remove-Item -Recurse -Force $InstallDir }
-        Write-Host 'TailCraft removed.'
+        Write-Host "TailCraft removed: the tunnel is stopped, the '$TaskName' scheduled task is deleted, and so is $InstallDir."
         return
     }
 
@@ -123,24 +116,34 @@ function Join-TailCraft {
     $hadTask = [bool](Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue)
     Stop-TailCraft $exe
     $installed = $false
+    Write-Host ''
+    Write-Host "Setting up TailCraft for the server at $Address"
+    Write-Host 'No admin rights are used. Nothing outside your own user account is changed.'
+    Write-Host ''
     try {
         Start-Sleep -Seconds 1
+        Write-Host "[1/5] Checking that port $LocalPort on this PC is free for the tunnel..."
         if (Get-NetTCPConnection -LocalPort $LocalPort -State Listen -ErrorAction SilentlyContinue) {
-            Write-Host "Something else is already using port $LocalPort on this PC (a Minecraft server?). Close it and run this again."
+            Write-Host "      Something else is already using port $LocalPort (often a Minecraft server on this PC). Close it and run the same line again."
             return
         }
+        Write-Host '      OK.'
 
         # 3. Download and verify.
         $arch = Get-TailcatArch $env:PROCESSOR_ARCHITECTURE $env:PROCESSOR_ARCHITEW6432
         $url = "https://github.com/tailscale/tailcat/releases/download/v$TailcatVersion/tailcat_${TailcatVersion}_windows_$arch.zip"
         $zip = Join-Path ([IO.Path]::GetTempPath()) "tailcat-$TailcatVersion-$arch.zip"
+        Write-Host "[2/5] Downloading tailcat $TailcatVersion, the open-source tunnel program from Tailscale:"
+        Write-Host "      $url"
         Invoke-WebRequest -Uri $url -OutFile $zip -UseBasicParsing
         if ((Get-FileHash $zip -Algorithm SHA256).Hash.ToLower() -ne $Sha256[$arch]) {
             Remove-Item -Force $zip
-            throw 'Downloaded tailcat does not match the expected checksum. Nothing was installed.'
+            throw 'The downloaded tailcat does not match the fingerprint built into this script, so it was deleted and nothing was installed. Try again later, or ask the server owner.'
         }
+        Write-Host '      OK: its SHA-256 fingerprint matches the one built into this script.'
 
         # 4. Extract, and write the watchdog next to tailcat.exe.
+        Write-Host "[3/5] Putting tailcat and a small restart helper (watchdog.ps1) in $InstallDir"
         New-Item -ItemType Directory -Force $InstallDir | Out-Null
         Expand-Archive -Path $zip -DestinationPath $InstallDir -Force
         Remove-Item -Force $zip
@@ -148,9 +151,11 @@ function Join-TailCraft {
         Set-Content -Path $watchdog -Value $WatchdogPs1 -Encoding ASCII
 
         # 5. Key.
+        Write-Host '[4/5] Getting your key. Its private half stays on this PC; you only send the public half.'
         $pub = Get-OrCreateClientKey $exe
 
         # 6. Scheduled task: per user, at logon, no admin. Runs the watchdog, which runs the forward.
+        Write-Host "[5/5] Starting the tunnel in the background: a scheduled task named '$TaskName' that runs when you log in, with no window."
         $action = New-TailCraftTaskAction $watchdog $Address
         $trigger = New-ScheduledTaskTrigger -AtLogOn -User "$env:USERDOMAIN\$env:USERNAME"
         $principal = New-ScheduledTaskPrincipal -UserId "$env:USERDOMAIN\$env:USERNAME" -LogonType Interactive -RunLevel Limited
@@ -166,10 +171,16 @@ function Join-TailCraft {
     }
 
     # 7. Hand over the key.
-    Write-Host "Your key: $pub"
     Set-Clipboard -Value $pub
-    Write-Host 'Your key is on the clipboard. Send it to the server owner.'
-    Write-Host 'In Minecraft: Multiplayer > Add Server > Server Address: localhost'
+    Write-Host ''
+    Write-Host 'Done. Your key (also copied to your clipboard):'
+    Write-Host "Your key: $pub"
+    Write-Host ''
+    Write-Host 'Next:'
+    Write-Host '  1. Send that key to the server owner. It is safe to share.'
+    Write-Host '  2. In Minecraft: Multiplayer > Add Server > Server Address: localhost'
+    Write-Host '  3. Join once the owner says you are added. The first time can take up to 90 seconds.'
+    Write-Host "To remove TailCraft later, paste the same line again with -Address '...' replaced by -Uninstall."
 }
 
 # Written to $InstallDir\watchdog.ps1 by Join-TailCraft. Without -Address it only defines its functions (tests).

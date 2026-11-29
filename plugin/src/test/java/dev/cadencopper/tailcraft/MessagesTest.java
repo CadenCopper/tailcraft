@@ -107,7 +107,7 @@ class MessagesTest {
                 Map.entry("address", "a"), Map.entry("value", "x"), Map.entry("count", "1"), Map.entry("approved", "2"), Map.entry("uptime", "9s"), Map.entry("id", "9"),
                 Map.entry("changes", "c"), Map.entry("usage", "/tailcraft add <player> <key>"), Map.entry("description", "d"),
                 Map.entry("permission", "tailcraft.add"), Map.entry("sub", "x"), Map.entry("command", "/tailcraft remove n --force"),
-                Map.entry("online", "1"), Map.entry("invited", "2"));
+                Map.entry("online", "1"), Map.entry("invited", "2"), Map.entry("url", "https://example.com/g"));
         List<String> warns = new ArrayList<>();
         // Defaults as overrides: any parse failure would warn instead of rendering.
         Messages m = new Messages(jar, jar, warns::add);

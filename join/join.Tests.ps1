@@ -14,6 +14,18 @@ Describe 'join.ps1' {
     }
 }
 
+Describe 'Reading the script before running it' {
+    # docs/FRIENDS.md tells cautious friends to save join.ps1, read it, then run the same file this way.
+    It 'loads a saved copy with Get-Content | iex under the strictest script policy, defining Join-TailCraft and running nothing' {
+        $ps = (Get-Process -Id $PID).Path
+        $file = Join-Path $PSScriptRoot 'join.ps1'
+        $policy = @()
+        if ($env:OS -eq 'Windows_NT') { $policy = @('-ExecutionPolicy', 'Restricted') }
+        $out = & $ps -NoProfile @policy -Command "Get-Content -Raw '$file' | Invoke-Expression; (Get-Command Join-TailCraft).CommandType"
+        $out | Should -Be 'Function'
+    }
+}
+
 Describe 'Test-TailcatAddress' {
     It 'rejects <a>' -ForEach @(
         @{ a = "a'b" }, @{ a = 'a b' }, @{ a = 'a;b' }, @{ a = 'a`b' }, @{ a = 'a"b' }, @{ a = '' },
@@ -178,6 +190,16 @@ Describe 'Join-TailCraft install' {
         { Join-TailCraft -Address 'tcAbC' } | Should -Throw
         $script:started | Should -Contain 'TailCraft'
         Should -Invoke Register-ScheduledTask -Times 0
+    }
+    It 'tells the friend each step, in order, and ends with what to do next' {
+        Mock Invoke-WebRequest { }
+        $script:said = @()
+        Mock Write-Host { $script:said += "$Object" }
+        Join-TailCraft -Address 'tcAbC'
+        $steps = @($script:said | Where-Object { $_ -match '^\[\d/5\]' } | ForEach-Object { $_.Substring(0, 5) })
+        $steps | Should -Be @('[1/5]', '[2/5]', '[3/5]', '[4/5]', '[5/5]')
+        ($script:said -join "`n") | Should -Match 'github.com/tailscale/tailcat'
+        ($script:said -join "`n") | Should -Match 'Server Address: localhost'
     }
     It 'registers and starts the TailCraft task once the download checks out' {
         Mock Invoke-WebRequest { }

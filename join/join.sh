@@ -1,11 +1,26 @@
 #!/bin/bash
-# TailCraft friend installer for Linux and macOS. Run via the invite line:
+# TailCraft setup for Linux and macOS: lets you join a friend's Minecraft server.
+#
+# What it does when you run it with the server's address:
+#   1. Checks that port 25565 on this computer is free.
+#   2. Downloads tailcat, Tailscale's open-source tunnel program, and checks its SHA-256 fingerprint
+#      (Linux: from github.com/tailscale/tailcat, against the fingerprints written below;
+#       macOS: from the TailCraft release, against that release's SHA256SUMS).
+#   3. Puts it in ~/.local/share/tailcraft (Linux) or ~/Library/Application Support/TailCraft (macOS),
+#      with watchdog.sh, which restarts the tunnel if it stops working.
+#   4. Makes your key (or reuses it) and shows the public half for you to send to the server owner.
+#   5. Adds a background service that starts the tunnel when you log in
+#      (systemd user service tailcraft.service on Linux, LaunchAgent dev.cadencopper.tailcraft on macOS).
+# It never uses sudo and changes nothing outside your own user account.
+# Run it with --uninstall to remove all of it again.
+# A plain-language guide: https://github.com/CadenCopper/tailcraft/blob/main/docs/FRIENDS.md
+#
+# Usage:
 #   curl -fsSL '<this script url>' | bash -s -- '<address>'
-# Remove it again:
 #   curl -fsSL '<this script url>' | bash -s -- --uninstall [--remove-key]
 # With TAILCRAFT_SOURCE_ONLY=1 this file only defines functions (tests).
 #
-# Mirrors join/join.ps1; its header lists the tailcat CLI facts this relies on. Here the client key
+# Mirrors join/join.ps1; docs/DEVELOPMENT.md lists the tailcat CLI facts both rely on. The client key
 # lives in tailcat's config dir: ~/.config/tailcat/keys on Linux, ~/Library/Application Support/tailcat/keys on macOS.
 # Written for bash 3.2 (macOS /bin/bash): no associative arrays, mapfile, ${v,,} or |&.
 
@@ -289,22 +304,38 @@ tc_write_watchdog() {
 
 # --- Install and uninstall ---
 
+# Progress for the friend. On stderr, because tc_install_files' stdout is the key.
+tc_say() { echo "$@" >&2; }
+
+# tc_service_name <platform>: what the friend will see in their service manager.
+tc_service_name() {
+  case $1 in
+    darwin-*) echo "a LaunchAgent named $TC_LABEL" ;;
+    *) echo 'a systemd user service named tailcraft.service' ;;
+  esac
+}
+
 # tc_install_files <platform> <install dir> <address> <url> <sha256> <scratch dir>: prints the key.
 tc_install_files() {
   local plat=$1 dir=$2 addr=$3 url=$4 sha=$5 tmp=$6 bin pub file
   sleep 1 # let the stopped forward free the port
+  tc_say "[1/5] Checking that port $TC_PORT on this computer is free for the tunnel..."
   if (exec 3<> "/dev/tcp/127.0.0.1/$TC_PORT") 2> /dev/null; then
-    echo "Something else is already using port $TC_PORT on this computer (a Minecraft server?). Close it and run this again." >&2
+    tc_say "      Something else is already using port $TC_PORT (often a Minecraft server on this computer). Close it and run the same line again."
     return 1
   fi
+  tc_say '      OK.'
+  tc_say "[2/5] Downloading tailcat $TC_TAILCAT_VERSION, the open-source tunnel program from Tailscale:"
+  tc_say "      $url"
   if ! tc_download "$url" "$tmp/download"; then
-    echo 'Could not download tailcat. Check your internet connection and run this again.' >&2
+    tc_say '      Could not download tailcat. Check your internet connection and run the same line again.'
     return 1
   fi
   if [ "$(tc_sha256_file "$tmp/download")" != "$sha" ]; then
-    echo 'Downloaded tailcat does not match the expected checksum. Nothing was installed.' >&2
+    tc_say '      The downloaded tailcat does not match the expected checksum (its SHA-256 fingerprint), so nothing was installed. Try again later, or ask the server owner.'
     return 1
   fi
+  tc_say '      OK: its SHA-256 fingerprint matches the expected one.'
   case $plat in
     linux-*)
       tar -xzf "$tmp/download" -C "$tmp" tailcat || return 1
@@ -312,16 +343,19 @@ tc_install_files() {
       ;;
     *) bin=$tmp/download ;;
   esac
+  tc_say "[3/5] Putting tailcat and a small restart helper (watchdog.sh) in $dir"
   chmod 755 "$bin" && mkdir -p "$dir" && mv -f "$bin" "$dir/tailcat" && tc_write_watchdog "$dir" || return 1
 
+  tc_say '[4/5] Getting your key. Its private half stays on this computer; you only send the public half.'
   if ! pub=$(tc_client_key "$dir/tailcat"); then
-    echo 'Could not read the client public key.' >&2
+    tc_say '      Could not read your public key.'
     return 1
   fi
 
+  tc_say "[5/5] Starting the tunnel in the background: $(tc_service_name "$plat"), which runs when you log in."
   file=$(tc_service_file "$plat")
   if ! { mkdir -p "$(dirname "$file")" && tc_service_file_content "$plat" "$dir" "$addr" > "$file" && tc_service_start "$plat" >&2; }; then
-    echo 'Could not start the TailCraft service.' >&2
+    tc_say '      Could not start the TailCraft service.'
     return 1
   fi
   echo "$pub"
@@ -348,6 +382,10 @@ tc_install() {
   fi
 
   dir=$(tc_install_dir "$plat")
+  echo
+  echo "Setting up TailCraft for the server at $addr"
+  echo 'No sudo or admin rights are used. Nothing outside your own user account is changed.'
+  echo
   [ -f "$(tc_service_file "$plat")" ] && had=1
   # Stop our own service first so its forward does not count as a port conflict.
   tc_service_stop "$plat" "$dir"
@@ -363,13 +401,19 @@ tc_install() {
     return 1
   fi
 
-  echo "Your key: $pub"
+  echo
   if { printf '%s' "$pub" | pbcopy || printf '%s' "$pub" | wl-copy || printf '%s' "$pub" | xclip -selection clipboard; } 2> /dev/null; then
-    echo 'Your key is on the clipboard. Send it to the server owner.'
+    echo 'Done. Your key (also copied to your clipboard):'
   else
-    echo 'Send that key to the server owner.'
+    echo 'Done. Your key:'
   fi
-  echo 'In Minecraft: Multiplayer > Add Server > Server Address: localhost'
+  echo "Your key: $pub"
+  echo
+  echo 'Next:'
+  echo '  1. Send that key to the server owner. It is safe to share.'
+  echo '  2. In Minecraft: Multiplayer > Add Server > Server Address: localhost'
+  echo '  3. Join once the owner says you are added. The first time can take up to 90 seconds.'
+  echo "To remove TailCraft later, run the same line again with the address replaced by --uninstall."
 }
 
 # tc_uninstall <remove key: 0|1>
@@ -388,7 +432,7 @@ tc_uninstall() {
     fi
   fi
   rm -rf "$dir"
-  echo 'TailCraft removed.'
+  echo "TailCraft removed: the tunnel is stopped, its background service is deleted, and so is $dir."
 }
 
 tc_main() {

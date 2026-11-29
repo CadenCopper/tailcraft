@@ -19,6 +19,11 @@ final class InviteBuilder {
         return configured.isEmpty() ? "https://github.com/CadenCopper/tailcraft/releases/download/v" + version + "/" + file : configured;
     }
 
+    /** The plain-language friend page for this version, sent along with the invite. */
+    static String guideUrl(String version) {
+        return "https://github.com/CadenCopper/tailcraft/blob/v" + version + "/docs/FRIENDS.md";
+    }
+
     static boolean isSafeAddress(String s) {
         return s != null && SAFE.matcher(s).matches();
     }

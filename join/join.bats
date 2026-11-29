@@ -148,6 +148,8 @@ c, _ = s.accept(); c.recv(100); c.sendall(open(sys.argv[1], "rb").read()); time.
   [ "$status" -eq 0 ]
   [[ $output == *"Your key: $KEY"* ]]
   [ "$(cat "$TC_LOG.clip")" = "$KEY" ]
+  [ "$(printf '%s\n' "$output" | grep -o '^\[[0-9]/5\]' | tr -d '\n')" = '[1/5][2/5][3/5][4/5][5/5]' ]
+  [[ $output == *github.com/tailscale/tailcat* ]]
   grep -q '^tailcat genkey --client --key=client-default$' "$TC_LOG"
   [ -x "$XDG_DATA_HOME/tailcraft/tailcat" ]
   /bin/bash -n "$XDG_DATA_HOME/tailcraft/watchdog.sh"
@@ -250,4 +252,14 @@ c, _ = s.accept(); c.recv(100); c.sendall(open(sys.argv[1], "rb").read()); time.
 @test "join.sh is shellcheck-clean and parses with /bin/bash" {
   shellcheck -s bash "$JOIN"
   /bin/bash -n "$JOIN"
+}
+
+# docs/FRIENDS.md tells cautious friends to save join.sh, read it, then run `bash join.sh '<address>'`.
+@test "a saved copy runs with bash join.sh: wrong arguments print usage and change nothing" {
+  run env -u TAILCRAFT_SOURCE_ONLY /bin/bash "$JOIN"
+  [ "$status" -eq 1 ]
+  [[ $output == *"Usage: bash join.sh '<address>'"* ]]
+  run env -u TAILCRAFT_SOURCE_ONLY /bin/bash "$JOIN" 'a;b'
+  [ "$status" -eq 1 ]
+  [[ $output == *"not allowed"* ]]
 }
