@@ -131,6 +131,9 @@ final class TailCraftCommand implements TabExecutor {
         s.sendMessage(m().render("invite-header", NONE));
         if (winLine != null) s.sendMessage(copyable("invite-windows", winLine));
         if (unixLine != null) s.sendMessage(copyable("invite-unix", unixLine));
+        String guide = InviteBuilder.guideUrl(p.getPluginMeta().getVersion());
+        s.sendMessage(m().raw("invite-guide", Map.of("url", guide)).clickEvent(ClickEvent.openUrl(guide)));
+        s.sendMessage(m().raw("invite-next", Map.of("usage", Usage.syntax("add"))));
         if (!p.dnsName.isEmpty()) {
             if (addr.isEmpty()) {
                 s.sendMessage(m().render("invite-dns-no-address", NONE));

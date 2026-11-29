@@ -50,4 +50,9 @@ class InviteBuilderTest {
         assertEquals("https://example.com/dl/join.sh", InviteBuilder.scriptUrl("https://example.com/dl/join.sh", "1.0.0", "join.sh"));
         assertTrue(InviteBuilder.isSafeScriptUrl(InviteBuilder.scriptUrl("", "1.0.0", "join.sh")));
     }
+
+    @Test
+    void guideUrl_pointsAtThisVersionsFriendPage() {
+        assertEquals("https://github.com/CadenCopper/tailcraft/blob/v1.0.0/docs/FRIENDS.md", InviteBuilder.guideUrl("1.0.0"));
+    }
 }

@@ -52,7 +52,7 @@ Shared game hosts must allow plugins to run a bundled program and to make outbou
 
 ### 3. Add a friend
 
-1. In the console: `tailcraft invite` (in game, as an op: `/tailcraft invite`). It prints two lines: a PowerShell line for Windows (`Join-TailCraft`) and a `curl ... | bash` line for macOS and Linux. Send your friend the one for their computer. On macOS that line works only after the public release; until then it prints a short "needs a public release" message.
+1. In the console: `tailcraft invite` (in game, as an op: `/tailcraft invite`). It prints a PowerShell line for Windows (`Join-TailCraft`), a `curl ... | bash` line for Linux and macOS, and a link to [the friend page](docs/FRIENDS.md), which explains in plain words what the line does. In game, click a line to copy it. Send your friend the line for their computer and the link, or the ready-made message below.
 2. Your friend sends back a key that starts with `nodekey:`.
 3. Run `tailcraft add <their Minecraft name> <their key>`.
 4. They join `localhost`. Allow up to 90 seconds after you add them.
@@ -73,13 +73,15 @@ Once a friend has joined through the tunnel, delete the port 25565 forward on yo
 
 ## Friends (Windows)
 
-Send your friend this, with the line from `tailcraft invite` filled in:
+Send your friend this, with the line and the link from `tailcraft invite` filled in:
 
+> Here's how to join my Minecraft server. It sets up a private tunnel to it with TailCraft. No admin rights needed, and you can remove it with one line later. This page explains what it does, and how to read the script first if you'd like: `<the link from tailcraft invite>`
+>
 > 1. Open **Windows PowerShell** (Start menu, type "PowerShell"). Don't choose "Run as administrator".
 > 2. Paste this line and press Enter:
 >    `<the Windows line from tailcraft invite>`
-> 3. It prints `Your key: nodekey:…` and copies the key to your clipboard. Send it to me.
-> 4. If Windows Security asks about `tailcat`, either answer works. Allow gives a faster connection.
+> 3. It prints five steps as it works, then `Your key: nodekey:…`, and copies the key to your clipboard. Send it to me. It's safe to share.
+> 4. If Windows Security asks about `tailcat`, either answer works. If it asks for an admin password, press Cancel.
 > 5. In Minecraft: Multiplayer > Add Server > Server Address: `localhost`. Join once I say you're added. The first time can take up to 90 seconds.
 >
 > From then on, just start Minecraft and join `localhost`. The tunnel starts by itself when you log in to Windows, with no window.
@@ -88,7 +90,7 @@ Send your friend this, with the line from `tailcraft invite` filled in:
 
 - **Can't connect:** wait 90 seconds. The tunnel checks itself every 30 seconds and restarts after two failures, for example after the server restarts.
 - **Is it running?** In PowerShell: `Get-ScheduledTask TailCraft | Select-Object State`. It should say `Running`.
-- **See what it's doing:** `Stop-ScheduledTask TailCraft`, then run `powershell -File "$env:LOCALAPPDATA\TailCraft\watchdog.ps1" -Address '<address from the invite>'` and read its output. Afterwards, `Start-ScheduledTask TailCraft` turns the hidden tunnel back on.
+- **See what it's doing:** `Stop-ScheduledTask TailCraft`, then run `powershell -ExecutionPolicy Bypass -File "$env:LOCALAPPDATA\TailCraft\watchdog.ps1" -Address '<address from the invite>'` (the policy switch applies to that one window only, as it does for the scheduled task) and read its output. Afterwards, `Start-ScheduledTask TailCraft` turns the hidden tunnel back on.
 - **Port 25565 is taken:** a Minecraft server running on the friend's own PC uses the same port. Stop it first.
 - **Uninstall:** see [Removing TailCraft from a friend's computer](#removing-tailcraft-from-a-friends-computer).
 
@@ -96,12 +98,14 @@ Send your friend this, with the line from `tailcraft invite` filled in:
 
 macOS works only after the public release: until TailCraft has one, the installer stops with "macOS friends need a public TailCraft release" and installs nothing. Linux works now.
 
-Send your friend this, with the macOS/Linux line from `tailcraft invite` filled in:
+Send your friend this, with the line and the link from `tailcraft invite` filled in:
 
+> Here's how to join my Minecraft server. It sets up a private tunnel to it with TailCraft. No `sudo` needed, and you can remove it with one line later. This page explains what it does, and how to read the script first if you'd like: `<the link from tailcraft invite>`
+>
 > 1. Open a terminal (on macOS: Terminal, in Applications > Utilities). Don't use `sudo`.
 > 2. Paste this line and press Enter:
 >    `<the macOS/Linux line from tailcraft invite>`
-> 3. It prints `Your key: nodekey:…` and copies it to the clipboard when it can. Send it to me.
+> 3. It prints five steps as it works, then `Your key: nodekey:…`, and copies it to the clipboard when it can. Send it to me. It's safe to share.
 > 4. In Minecraft: Multiplayer > Add Server > Server Address: `localhost`. Join once I say you're added. The first time can take up to 90 seconds.
 >
 > From then on, just start Minecraft and join `localhost`. The tunnel starts by itself when you log in.
@@ -135,7 +139,7 @@ Send your friend this, with the removal line filled in:
 > 1. Open **Windows PowerShell** (on Linux or macOS, a terminal). Don't run it as administrator or with `sudo`.
 > 2. Paste this line and press Enter:
 >    `<the removal line>`
-> 3. It prints `TailCraft removed.` You can delete the server from your Minecraft server list.
+> 3. It prints `TailCraft removed:` and what it deleted. You can delete the server from your Minecraft server list.
 
 **If the removal line doesn't work** (for example, the script link is gone), remove TailCraft by hand. Each block is safe to run when parts of it are already gone.
 
