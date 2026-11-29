@@ -3,6 +3,9 @@ name: CI
 on:
   push:
   pull_request:
+  # Weekly, so a new Paper build or release that breaks TailCraft shows up without a code change
+  schedule:
+    - cron: "17 6 * * 1"
   # release.yml runs the whole matrix on the release commit; ref is the tag to check out
   workflow_call:
     inputs:
@@ -31,8 +34,17 @@ jobs:
           cache-dependency-path: helper/go.sum
       - run: go vet ./...
         working-directory: helper
-      - run: go test -race ./...
+      - run: go test -race -coverprofile=cover.out ./...
         working-directory: helper
+      - name: Coverage
+        working-directory: helper
+        env:
+          FLOOR: 62 # just under today's coverage, so it can't quietly drop; raise it when tests are added
+        run: |
+          total=$(go tool cover -func=cover.out | awk '/^total:/ { sub("%", "", $3); print $3 }')
+          echo "Helper (Go): **$total%** of statements covered (floor $FLOOR%)" >> "$GITHUB_STEP_SUMMARY"
+          awk -v t="$total" -v f="$FLOOR" 'BEGIN { exit !(t >= f) }' ||
+            { echo "::error::Go coverage $total% is below the $FLOOR% floor"; exit 1; }
 
   plugin:
     runs-on: ubuntu-latest
@@ -53,8 +65,14 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v6
+      # The coverage floor is in build.gradle.kts, so ./gradlew build fails below it locally too
       - run: ./gradlew build
         working-directory: plugin
+      - name: Coverage
+        working-directory: plugin
+        run: |
+          awk -F, 'NR > 1 { m += $8; c += $9 } END { printf "Plugin (Java): **%.1f%%** of lines covered by unit tests; the server-facing classes are covered by the boot tests below\n", 100 * c / (m + c) }' \
+            build/reports/jacoco/test/jacocoTestReport.csv >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
         with:
           name: TailCraft-jar
@@ -77,9 +95,23 @@ jobs:
           ref: ${{ inputs.ref }}
       # Windows PowerShell 5.1 ships Pester 3
       - run: Install-Module Pester -MinimumVersion 5.0 -MaximumVersion 5.99.99 -Force -SkipPublisherCheck -Scope CurrentUser
+      # Coverage is measured on PowerShell 7 only: on 5.1 it is much slower and covers the same lines
       - run: |
           Import-Module Pester -MinimumVersion 5.0 -MaximumVersion 5.99.99
-          Invoke-Pester -Path join/join.Tests.ps1 -Output Detailed -CI
+          $floor = 70 # just under today's coverage, so it can't quietly drop; raise it when tests are added
+          $c = New-PesterConfiguration
+          $c.Run.Path = 'join/join.Tests.ps1'
+          $c.Run.PassThru = $true
+          $c.Output.Verbosity = 'Detailed'
+          $c.CodeCoverage.Enabled = $PSVersionTable.PSEdition -eq 'Core'
+          $c.CodeCoverage.Path = 'join/join.ps1'
+          $r = Invoke-Pester -Configuration $c
+          if ($r.Result -ne 'Passed') { exit 1 }
+          if ($c.CodeCoverage.Enabled.Value) {
+            $pct = [math]::Round($r.CodeCoverage.CoveragePercent, 1)
+            "Friend installer, Windows (Pester): **$pct%** of commands covered (floor $floor%)" >> $env:GITHUB_STEP_SUMMARY
+            if ($pct -lt $floor) { "::error::join.ps1 coverage $pct% is below the $floor% floor"; exit 1 }
+          }
 
   unix-script:
     timeout-minutes: 20
@@ -111,8 +143,17 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # Every stable Paper release from the 1.21.8 floor on; each run takes that version's newest build
           - { os: ubuntu-latest, paper: "1.21.8", java: 21, flags: "" }
+          - { os: ubuntu-latest, paper: "1.21.9", java: 21, flags: "" }
+          - { os: ubuntu-latest, paper: "1.21.10", java: 21, flags: "" }
+          - { os: ubuntu-latest, paper: "1.21.11", java: 21, flags: "" }
+          - { os: ubuntu-latest, paper: "26.1.1", java: 25, flags: "" }
+          - { os: ubuntu-latest, paper: "26.1.2", java: 25, flags: "" }
+          - { os: ubuntu-latest, paper: "26.2", java: 25, flags: "" }
           - { os: ubuntu-latest, paper: "26.3", java: 25, flags: "" }
+          # Whatever Paper released last, so a new version is tested before a server owner tries it
+          - { os: ubuntu-latest, paper: "latest", java: 25, flags: "" }
           # macOS has no helper build: the plugin must refuse it cleanly and stay enabled
           - { os: macos-latest, paper: "1.21.8", java: 21, flags: "--expect-unsupported" }
     steps:

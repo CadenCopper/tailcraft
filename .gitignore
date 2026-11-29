@@ -10,3 +10,5 @@ docs/superpowers/
 .env
 .env.*
 testResults.xml
+coverage.xml
+helper/cover.out

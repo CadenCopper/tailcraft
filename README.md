@@ -2,6 +2,10 @@
 
 # TailCraft
 
+[![CI](https://github.com/CadenCopper/tailcraft/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/CadenCopper/tailcraft/actions/workflows/ci.yml?query=branch%3Amain)
+[![Paper 1.21.8 to 26.3](https://img.shields.io/badge/Paper-1.21.8%20to%2026.3-blue)](docs/DEVELOPMENT.md#ci)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+
 Let your friends join your Paper server **without opening a port on your router**.
 
 TailCraft is a Paper plugin that gives your server a private, encrypted tunnel built on [tailcat](https://github.com/tailscale/tailcat), Tailscale's open-source WireGuard tool. Each friend runs one command once, sends you a key, and from then on joins `localhost` in Minecraft. Anyone whose key you haven't approved gets no reply at all.
@@ -38,7 +42,7 @@ TailCraft is a Paper plugin that gives your server a private, encrypted tunnel b
 
 ## Requirements
 
-- **Server:** Paper 1.21.x (tested on 1.21.8) with Java 21. The jar bundles helpers for Linux x86_64 and Linux ARM64 (aarch64, such as a Raspberry Pi 4 or 5) and picks the right one at start.
+- **Server:** Paper 1.21.8 or newer: 1.21.8 to 1.21.11 with Java 21, or 26.x with Java 25. CI starts a real server on every stable Paper release in that range, and on the newest one each week. The jar bundles helpers for Linux x86_64 and Linux ARM64 (aarch64, such as a Raspberry Pi 4 or 5) and picks the right one at start.
 - **Friends:** Minecraft Java Edition on Windows 10 or 11, or on Linux (x86_64, ARM64 or ARMv7, with a systemd user session). macOS friends (Intel or Apple silicon) can join after TailCraft's first public release.
 
 On any other server platform (Windows, macOS, other CPUs) the plugin still loads and its commands work, but the helper doesn't start. `/tailcraft status` says why.
