@@ -1,0 +1,50 @@
+name: TailCraft
+version: '${version}'
+main: dev.cadencopper.tailcraft.TailCraftPlugin
+api-version: '1.21'
+softdepend: [TailcatGate]
+description: Private encrypted tunnel so approved friends can join your Paper server without port forwarding
+authors: [CadenCopper]
+website: https://github.com/CadenCopper/tailcraft
+commands:
+  tailcraft:
+    description: Manage TailCraft friends
+    usage: /tailcraft help
+permissions:
+  tailcraft.invite:
+    description: Print the friend invite
+    default: op
+  tailcraft.add:
+    description: Add a friend
+    default: op
+  tailcraft.remove:
+    description: Remove a friend
+    default: op
+  tailcraft.list:
+    description: List friends
+    default: op
+  tailcraft.status:
+    description: Show helper status
+    default: op
+  tailcraft.reload:
+    description: Reload config and keys
+    default: op
+  tailcraft.notify:
+    description: Receive TailCraft notices
+    default: op
+  tailcraft.admin:
+    description: Manage TailCraft
+    default: op
+    children:
+      tailcraft.invite: true
+      tailcraft.add: true
+      tailcraft.remove: true
+      tailcraft.list: true
+      tailcraft.status: true
+      tailcraft.reload: true
+      tailcraft.notify: true
+  tailcat.admin:
+    description: 'Deprecated: use tailcraft.admin'
+    default: op
+    children:
+      tailcraft.admin: true

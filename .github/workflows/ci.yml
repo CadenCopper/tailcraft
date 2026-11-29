@@ -1,0 +1,130 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  # release.yml runs the whole matrix on the release commit; ref is the tag to check out
+  workflow_call:
+    inputs:
+      ref:
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}-${{ inputs.ref }}
+  cancel-in-progress: true
+
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: helper/go.mod
+          cache-dependency-path: helper/go.sum
+      - run: go vet ./...
+        working-directory: helper
+      - run: go test -race ./...
+        working-directory: helper
+
+  plugin:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: helper/go.mod
+          cache-dependency-path: helper/go.sum
+      # helper/notices.sh reads the module cache, so the modules must be downloaded
+      - run: go mod download
+        working-directory: helper
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v6
+      - run: ./gradlew build
+        working-directory: plugin
+      - uses: actions/upload-artifact@v7
+        with:
+          name: TailCraft-jar
+          path: plugin/build/libs/TailCraft-*.jar
+          if-no-files-found: error
+
+  windows-script:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shell: [powershell, pwsh]
+    defaults:
+      run:
+        shell: ${{ matrix.shell }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+      # Windows PowerShell 5.1 ships Pester 3
+      - run: Install-Module Pester -MinimumVersion 5.0 -MaximumVersion 5.99.99 -Force -SkipPublisherCheck -Scope CurrentUser
+      - run: |
+          Import-Module Pester -MinimumVersion 5.0 -MaximumVersion 5.99.99
+          Invoke-Pester -Path join/join.Tests.ps1 -Output Detailed -CI
+
+  unix-script:
+    timeout-minutes: 20
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+      - name: Install bats and shellcheck
+        run: |
+          if [ "$RUNNER_OS" = macOS ]; then
+            brew install bats-core shellcheck
+          else
+            sudo apt-get update
+            sudo apt-get install -y bats shellcheck
+          fi
+      - run: bats join/join.bats deploy/install-server.bats
+      - run: shellcheck -s bash join/join.sh deploy/*.sh ci/*.sh
+
+  boot:
+    needs: plugin
+    timeout-minutes: 15
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, paper: "1.21.8", java: 21, flags: "" }
+          - { os: ubuntu-latest, paper: "26.3", java: 25, flags: "" }
+          # macOS has no helper build: the plugin must refuse it cleanly and stay enabled
+          - { os: macos-latest, paper: "1.21.8", java: 21, flags: "--expect-unsupported" }
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.java }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: TailCraft-jar
+          path: jar
+      - run: ci/boot-test.sh ${{ matrix.flags }} ${{ matrix.paper }} jar/TailCraft-*.jar

@@ -1,0 +1,6 @@
+config-version: 1   # schema version; TailCraft upgrades the file itself, do not edit
+dns-name: ""   # optional stable name friends connect to (a TXT record points it at the current address)
+target: "127.0.0.1"   # where the helper forwards to; the port is the server's own
+join-script-url-windows: ""   # friend installer for Windows that /tailcraft invite links to; empty means the one in this version's GitHub release
+join-script-url-unix: ""   # friend installer for macOS and Linux; empty means the one in this version's GitHub release
+update-check: true   # once a day, check GitHub for a newer release and tell ops (notify only, never downloads)

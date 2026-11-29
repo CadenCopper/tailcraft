@@ -1,0 +1,121 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      release_created: ${{ steps.rp.outputs.release_created }}
+      tag_name: ${{ steps.rp.outputs.tag_name }}
+    steps:
+      - id: rp
+        uses: googleapis/release-please-action@v5
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  # The full CI matrix (Windows 5.1/pwsh, macOS bats, Paper boot tests) on the release commit
+  ci:
+    needs: release-please
+    if: ${{ needs.release-please.outputs.release_created == 'true' }}
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ci.yml
+    with:
+      ref: ${{ needs.release-please.outputs.tag_name }}
+
+  # Runs third-party code (Gradle deps, go modules), so it holds no write token
+  build:
+    needs: [release-please, ci]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      TAG: ${{ needs.release-please.outputs.tag_name }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.release-please.outputs.tag_name }}
+          persist-credentials: false
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: helper/go.mod
+          cache-dependency-path: helper/go.sum
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v6
+      # helper/notices.sh reads the module cache, so the modules must be downloaded
+      - run: go mod download
+        working-directory: helper
+      - run: ./gradlew build
+        working-directory: plugin
+      # join.sh downloads these from the release, so the names are fixed
+      - name: Build the macOS tailcat
+        run: |
+          set -euo pipefail
+          mkdir -p dist "$RUNNER_TEMP/tc"
+          cd "$RUNNER_TEMP/tc"
+          go mod init tailcat-build
+          go get github.com/tailscale/tailcat/cmd/tailcat@v0.7.0
+          for arch in arm64 amd64; do
+            GOOS=darwin GOARCH=$arch CGO_ENABLED=0 go build -trimpath -ldflags '-s -w' \
+              -o "$GITHUB_WORKSPACE/dist/tailcat-darwin-$arch" github.com/tailscale/tailcat/cmd/tailcat
+          done
+      - name: Stage and checksum
+        run: |
+          set -euo pipefail
+          v="${TAG#v}"
+          cp "plugin/build/libs/TailCraft-$v.jar" dist/
+          cp join/join.ps1 dist/
+          sed "s/@VERSION@/$v/" join/join.sh > dist/join.sh
+          grep -q "^TAILCRAFT_VERSION=\"$v\"" dist/join.sh
+          (cd dist && sha256sum -- * > SHA256SUMS && cat SHA256SUMS)
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-dist
+          path: dist/
+          if-no-files-found: error
+
+  release:
+    needs: [release-please, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: release-dist
+          path: dist
+      - uses: actions/attest-build-provenance@v4
+        if: ${{ !github.event.repository.private }}
+        with:
+          subject-path: dist/*
+      - run: gh release upload "$TAG" dist/* --clobber --repo "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.release-please.outputs.tag_name }}
+      # release-please creates a draft; publish it only once the assets are on it
+      - run: gh release edit "$TAG" --draft=false --repo "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.release-please.outputs.tag_name }}

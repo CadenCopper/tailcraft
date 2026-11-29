@@ -1,0 +1,12 @@
+backups/
+.superpowers/
+plugin/build/
+plugin/.gradle/
+helper/dist/
+plugin/run/
+*.class
+.claude/
+docs/superpowers/
+.env
+.env.*
+testResults.xml

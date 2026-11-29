@@ -1,0 +1,60 @@
+name: Bug report
+description: Something in TailCraft doesn't work as described.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Before you paste anything, remove your server address, node keys (`nodekey:…`) and player names. This issue is public.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: input
+    id: paper-version
+    attributes:
+      label: Paper version
+      description: The output of `version` in the server console.
+      placeholder: 1.21.8
+    validations:
+      required: true
+  - type: input
+    id: tailcraft-version
+    attributes:
+      label: TailCraft version
+      placeholder: 0.2.0
+    validations:
+      required: true
+  - type: input
+    id: server-platform
+    attributes:
+      label: Server OS and CPU
+      placeholder: Ubuntu 24.04, x86_64
+    validations:
+      required: true
+  - type: dropdown
+    id: friend-os
+    attributes:
+      label: Friend's OS
+      options:
+        - Windows
+        - Linux
+        - macOS
+        - Not about a friend
+    validations:
+      required: true
+  - type: textarea
+    id: status
+    attributes:
+      label: Output of /tailcraft status
+      description: Remove the server address first.
+      render: text
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log excerpt
+      description: The `[TailCraft]` lines from the server log, or the friend installer's output. Remove addresses, keys and names first.
+      render: text
