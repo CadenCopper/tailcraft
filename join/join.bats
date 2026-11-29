@@ -84,7 +84,7 @@ junk_download() {
 @test "tc_tailcat_sha256 pins every Linux tarball" {
   for p in linux-amd64 linux-arm64 linux-armv7; do
     [[ $(tc_tailcat_sha256 "$p") =~ ^[0-9a-f]{64}$ ]]
-    [ "$(tc_tailcat_url "$p")" = "https://github.com/tailscale/tailcat/releases/download/v0.7.0/tailcat_0.7.0_linux_${p#linux-}.tar.gz" ]
+    [ "$(tc_tailcat_url "$p")" = "https://github.com/tailscale/tailcat/releases/download/v0.8.0/tailcat_0.8.0_linux_${p#linux-}.tar.gz" ]
   done
 }
 

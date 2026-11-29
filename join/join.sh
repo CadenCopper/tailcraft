@@ -11,7 +11,7 @@
 
 # The release workflow fills this in; macOS binaries come from that release.
 TAILCRAFT_VERSION="@VERSION@"
-TC_TAILCAT_VERSION=0.7.0
+TC_TAILCAT_VERSION=0.8.0
 TC_LABEL=dev.cadencopper.tailcraft
 TC_PORT=25565
 
@@ -58,13 +58,13 @@ tc_tailcat_url() {
   esac
 }
 
-# Linux: from tailcat v0.7.0's checksums.txt. macOS: from our release's SHA256SUMS (downloaded).
+# Linux: from tailcat v0.8.0's checksums.txt. macOS: from our release's SHA256SUMS (downloaded).
 tc_tailcat_sha256() {
   local f s re='^[0-9a-f]{64}$'
   case $1 in
-    linux-amd64) echo 23c0b1887a5ec422f0d18a9c52b4f5357815febdaae738a1eb54036d10bd9ee6 ;;
-    linux-arm64) echo bbb1ab50f24f00effe1e1fd86d0501803fb80793a90785a2a16ff3428f03d8ef ;;
-    linux-armv7) echo cad3994b1f336b67e8a3a5273a9cecb44331d14d57eb32bfe7d0919adeab22b7 ;;
+    linux-amd64) echo 46a243659c28249f42702ecad4af136a388d5c8f7a77a7eaaa77f98495d5ba61 ;;
+    linux-arm64) echo 15146751ae42730c93fa13ebf609c462c8d167bcfda0b67f8f9c337eb4981e99 ;;
+    linux-armv7) echo 9800b51d054fca66aacf9d44ea48f42a7adb88707648fa2ace1260391f1bef26 ;;
     darwin-*)
       tc_released && f=$(mktemp) || return 1
       tc_download "$(tc_release_url)/SHA256SUMS" "$f" &&
