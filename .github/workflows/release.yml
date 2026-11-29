@@ -73,7 +73,7 @@ jobs:
           mkdir -p dist "$RUNNER_TEMP/tc"
           cd "$RUNNER_TEMP/tc"
           go mod init tailcat-build
-          go get github.com/tailscale/tailcat/cmd/tailcat@v0.7.0
+          go get github.com/tailscale/tailcat/cmd/tailcat@v0.8.0
           for arch in arm64 amd64; do
             GOOS=darwin GOARCH=$arch CGO_ENABLED=0 go build -trimpath -ldflags '-s -w' \
               -o "$GITHUB_WORKSPACE/dist/tailcat-darwin-$arch" github.com/tailscale/tailcat/cmd/tailcat

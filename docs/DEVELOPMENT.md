@@ -5,7 +5,7 @@ How to build, test and run TailCraft, plus notes for operating it. Installing is
 ## Toolchain (macOS dev)
 
 - Go 1.27.4 (`brew install go`); helper module `github.com/CadenCopper/tailcraft/helper`
-- tailcat pinned in `helper/go.mod`: `v0.7.1-0.20261105151022-e00cdde6ff78` (commit e00cdde6ff78, 2026-11-05). Stock Go builds it; no toolchain directive. Its `build-tags.txt` lists optional `ts_omit_*` tags for smaller binaries.
+- tailcat pinned in `helper/go.mod`: `v0.8.0`. The friend scripts install the tailcat v0.8.0 client too (`$TailcatVersion` in join.ps1, `TC_TAILCAT_VERSION` in join.sh, and the macOS build in release.yml); bump them together. Stock Go builds it; no toolchain directive. Its `build-tags.txt` lists optional `ts_omit_*` tags for smaller binaries.
 - Java 21: `export JAVA_HOME=/opt/homebrew/opt/openjdk@21`; Gradle 9.9.1; plugin is in `plugin/`
 - PowerShell 7.7.0 (`brew install powershell`; there is no cask of that name)
 
@@ -23,7 +23,7 @@ cd plugin && JAVA_HOME=/opt/homebrew/opt/openjdk@21 ./gradlew build   # plugin/b
 The logon task runs `%LOCALAPPDATA%\TailCraft\watchdog.ps1` (written by join.ps1). It pings Minecraft through the tunnel every 30 s and restarts `tailcat forward` after 2 failed pings, because a running forward never reconnects after a server restart.
 Tests: `pwsh -c "Invoke-Pester join/join.Tests.ps1"`
 
-`join/join.sh` is the Linux and macOS installer: `curl -fsSL '<url>' | bash -s -- '<address>'`. It installs into `~/.local/share/tailcraft` (Linux, a systemd user service `tailcraft.service`) or `~/Library/Application Support/TailCraft` (macOS, LaunchAgent `dev.cadencopper.tailcraft`) and runs the same watchdog as Windows (`watchdog.sh`). Linux gets tailcat v0.7.0 from tailcat's own release; macOS gets it from our public release (`TAILCRAFT_VERSION`, filled in by the release workflow) and refuses to install until one exists.
+`join/join.sh` is the Linux and macOS installer: `curl -fsSL '<url>' | bash -s -- '<address>'`. It installs into `~/.local/share/tailcraft` (Linux, a systemd user service `tailcraft.service`) or `~/Library/Application Support/TailCraft` (macOS, LaunchAgent `dev.cadencopper.tailcraft`) and runs the same watchdog as Windows (`watchdog.sh`). Linux gets tailcat v0.8.0 from tailcat's own release; macOS gets it from our public release (`TAILCRAFT_VERSION`, filled in by the release workflow) and refuses to install until one exists.
 Tests: `bats join/join.bats` and `shellcheck -s bash join/join.sh` (`brew install bats-core shellcheck`; needs `python3`). bats runs on macOS `/bin/bash` 3.2, which is the oldest bash the script must support. `join/fixtures/slp-reply.bin` is a real status reply from dev with 0 players online (no names or UUIDs).
 
 ## Tests

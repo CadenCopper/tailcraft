@@ -2,7 +2,7 @@
 #   irm '<this script url>' | iex; Join-TailCraft -Address '<address>'
 # This file only DEFINES functions; nothing runs until Join-TailCraft is called.
 #
-# tailcat CLI facts (checked against Homebrew tailcat v0.7.0 and source @ e00cdde6ff78):
+# tailcat CLI facts (checked against tailcat v0.8.0):
 #  - `tailcat genkey --list` prints one saved key NAME per line (no extension, no header);
 #    nothing is printed when there are none.
 #  - `tailcat genkey --client --key=client-default` writes <config>/tailcat/keys/client-default.private.json,
@@ -20,10 +20,10 @@
 #
 # Compatible with Windows PowerShell 5.1 (no ??, ternary or &&). ASCII only.
 
-$TailcatVersion = '0.7.0'
+$TailcatVersion = '0.8.0'
 $Sha256 = @{
-    amd64 = 'f04cac07e3bf6c700b0b543df0d3315a3b312cd5a05ee76714e1cc848e9b2dff'
-    arm64 = '1c2d081375ade2365402f9fcf611e89dbb2c5c5ee06936aaff2b205dbe427578'
+    amd64 = '55d8c33f474fb2ecac31bc433ab9d713844e2bf80605737b1de9448ada747243'
+    arm64 = '1bb88a250ba02a12b4d07cdd372cb8465991ef7dc85f2af1b5b3f649956344eb'
 }
 $InstallDir = "$env:LOCALAPPDATA\TailCraft"
 $TaskName   = 'TailCraft'
