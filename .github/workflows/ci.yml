@@ -34,6 +34,8 @@ jobs:
           cache-dependency-path: helper/go.sum
       - run: go vet ./...
         working-directory: helper
+      # gitleaks on the tree and govulncheck on the helper; the release scans its binaries too
+      - run: ci/scan.sh source
       - run: go test -race -coverprofile=cover.out ./...
         working-directory: helper
       - name: Coverage
@@ -132,7 +134,7 @@ jobs:
             sudo apt-get update
             sudo apt-get install -y bats shellcheck
           fi
-      - run: bats join/join.bats deploy/install-server.bats
+      - run: bats join/join.bats deploy/install-server.bats ci/release.bats
       - run: shellcheck -s bash join/join.sh deploy/*.sh ci/*.sh
 
   boot:

@@ -61,7 +61,7 @@ S
 
 @test "a missing server dir exits 1 with the usage message and calls nothing" {
   run "$S" --release v0.2.0 host
-  [ "$status" -eq 1 ]; [[ $output == *usage* ]]; [ ! -s "$LOG" ]
+  [ "$status" -eq 1 ]; [[ $output == *usage* ]] || false; [ ! -s "$LOG" ]
 }
 
 @test "--release after the positionals is honoured" {
@@ -73,25 +73,25 @@ S
 
 @test "--release with no value is a usage error, nothing called" {
   run "$S" host /srv/mc --release
-  [ "$status" -eq 1 ]; [[ $output == *usage* ]]; [ ! -s "$LOG" ]
+  [ "$status" -eq 1 ]; [[ $output == *usage* ]] || false; [ ! -s "$LOG" ]
 }
 
 @test "an unknown flag is a usage error, nothing called" {
   run "$S" --relese v0.2.0 host /srv/mc
-  [ "$status" -eq 1 ]; [[ $output == *usage* ]]; [ ! -s "$LOG" ]
+  [ "$status" -eq 1 ]; [[ $output == *usage* ]] || false; [ ! -s "$LOG" ]
 }
 
 @test "too many positionals is a usage error, nothing called" {
   run "$S" a b c d
-  [ "$status" -eq 1 ]; [[ $output == *usage* ]]; [ ! -s "$LOG" ]
+  [ "$status" -eq 1 ]; [[ $output == *usage* ]] || false; [ ! -s "$LOG" ]
 }
 
 @test "--release with an empty value is a usage error, nothing called" {
   run "$S" host /srv/mc --release ""
-  [ "$status" -eq 1 ]; [[ $output == *usage* ]]; [ ! -s "$LOG" ]
+  [ "$status" -eq 1 ]; [[ $output == *usage* ]] || false; [ ! -s "$LOG" ]
 }
 
 @test "a repeated --release is a usage error, nothing called" {
   run "$S" --release v0.2.0 host /srv/mc --release v0.2.1
-  [ "$status" -eq 1 ]; [[ $output == *usage* ]]; [ ! -s "$LOG" ]
+  [ "$status" -eq 1 ]; [[ $output == *usage* ]] || false; [ ! -s "$LOG" ]
 }

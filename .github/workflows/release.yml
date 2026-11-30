@@ -3,9 +3,18 @@ name: Release
 on:
   push:
     branches: [main]
+  # Dry run: the full CI matrix, the build, the scans and the release notes, but nothing is published
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch, tag or commit to dry-run
+        type: string
+        default: main
 
+# GitHub keeps only one waiting run per group, so dry runs get their own group: a dry run
+# queued behind a release must not replace the release (or the other way round)
 concurrency:
-  group: release
+  group: ${{ github.event_name == 'workflow_dispatch' && 'release-dry-run' || 'release' }}
   cancel-in-progress: false
 
 permissions:
@@ -13,6 +22,7 @@ permissions:
 
 jobs:
   release-please:
+    if: ${{ github.event_name == 'push' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -31,36 +41,52 @@ jobs:
   # The full CI matrix (Windows 5.1/pwsh, macOS bats, Paper boot tests) on the release commit
   ci:
     needs: release-please
-    if: ${{ needs.release-please.outputs.release_created == 'true' }}
+    if: ${{ !cancelled() && (github.event_name == 'workflow_dispatch' || needs.release-please.outputs.release_created == 'true') }}
     permissions:
       contents: read
     uses: ./.github/workflows/ci.yml
     with:
-      ref: ${{ needs.release-please.outputs.tag_name }}
+      ref: ${{ github.event_name == 'workflow_dispatch' && inputs.ref || needs.release-please.outputs.tag_name }}
 
-  # Runs third-party code (Gradle deps, go modules), so it holds no write token
+  # Runs third-party code (Gradle deps, go modules), so it holds no write token. No caches: a dry
+  # run of any ref shares main's cache scope, so a cache could carry its files into a real release.
   build:
     needs: [release-please, ci]
+    if: ${{ !cancelled() && needs.ci.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
       contents: read
     env:
-      TAG: ${{ needs.release-please.outputs.tag_name }}
+      REF: ${{ github.event_name == 'workflow_dispatch' && inputs.ref || needs.release-please.outputs.tag_name }}
+      RP_TAG: ${{ needs.release-please.outputs.tag_name }}
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ needs.release-please.outputs.tag_name }}
+          ref: ${{ env.REF }}
           persist-credentials: false
+      # A dry run has no release tag, so it is named after the version in gradle.properties
+      - name: Version
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            TAG="v$(sed -n 's/^version=//p' plugin/gradle.properties)"
+          else
+            TAG=$RP_TAG
+          fi
+          [[ $TAG =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::bad version tag '$TAG'"; exit 1; }
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
       - uses: actions/setup-go@v7
         with:
           go-version-file: helper/go.mod
-          cache-dependency-path: helper/go.sum
+          cache: false
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-disabled: true
       # helper/notices.sh reads the module cache, so the modules must be downloaded
       - run: go mod download
         working-directory: helper
@@ -87,6 +113,28 @@ jobs:
           sed "s/@VERSION@/$v/" join/join.sh > dist/join.sh
           grep -q "^TAILCRAFT_VERSION=\"$v\"" dist/join.sh
           (cd dist && sha256sum -- * > SHA256SUMS && cat SHA256SUMS)
+      # A finding stops the release here, before anything is uploaded
+      - name: Scan
+        run: |
+          set -euo pipefail
+          ci/scan.sh source
+          ci/scan.sh binaries helper/dist/tailcraft-helper-linux-amd64 helper/dist/tailcraft-helper-linux-arm64 \
+            dist/tailcat-darwin-arm64 dist/tailcat-darwin-amd64
+      - name: Dry-run summary
+        if: ${{ github.event_name == 'workflow_dispatch' }}
+        run: |
+          set -euo pipefail
+          {
+            echo "# Dry run of $TAG from \`$REF\`"
+            echo
+            echo "CI, the build and the scans passed. Nothing was published. The release would carry:"
+            echo
+            echo '```'
+            (cd dist && ls -l)
+            echo '```'
+            echo
+            ci/release-notes.sh .github/workflows/ci.yml /dev/null
+          } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
         with:
           name: release-dist
@@ -95,13 +143,26 @@ jobs:
 
   release:
     needs: [release-please, build]
+    if: ${{ github.event_name == 'push' && needs.release-please.outputs.release_created == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # Shows each release in the repo's Deployments section, newest active
+    environment:
+      name: release
+      url: https://github.com/${{ github.repository }}/releases/tag/${{ needs.release-please.outputs.tag_name }}
     permissions:
       contents: write
       id-token: write
       attestations: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      TAG: ${{ needs.release-please.outputs.tag_name }}
     steps:
+      # Only for ci/ scripts; the token is passed to them by env, not left in git config
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.release-please.outputs.tag_name }}
+          persist-credentials: false
       - uses: actions/download-artifact@v8
         with:
           name: release-dist
@@ -111,11 +172,12 @@ jobs:
         with:
           subject-path: dist/*
       - run: gh release upload "$TAG" dist/* --clobber --repo "$GITHUB_REPOSITORY"
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ needs.release-please.outputs.tag_name }}
-      # release-please creates a draft; publish it only once the assets are on it
+      - name: Add Tested on to the notes
+        run: |
+          set -euo pipefail
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json body --jq .body > "$RUNNER_TEMP/body.md"
+          ci/release-notes.sh .github/workflows/ci.yml "$RUNNER_TEMP/body.md" > "$RUNNER_TEMP/notes.md"
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --notes-file "$RUNNER_TEMP/notes.md"
+      # release-please creates a draft; publish it only once the assets and notes are on it
       - run: gh release edit "$TAG" --draft=false --repo "$GITHUB_REPOSITORY"
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ needs.release-please.outputs.tag_name }}
+      - run: ci/mark-replaced.sh "$GITHUB_REPOSITORY" "$TAG"

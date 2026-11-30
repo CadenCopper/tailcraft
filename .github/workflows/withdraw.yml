@@ -1,0 +1,46 @@
+name: Withdraw a release
+
+# For a release with a security problem. Run it from the Actions tab once the fixed release is
+# published. It deletes the withdrawn release's jar, swaps its friend scripts for the fixed
+# release's, rewrites its SHA256SUMS and says so at the top of its notes. See ci/withdraw.sh.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Release to withdraw, like v1.0.0
+        type: string
+        required: true
+      replaced_by:
+        description: Newer published release to point people to, like v1.0.1
+        type: string
+        required: true
+      reason:
+        description: One line for the release notes, like "a key check could be skipped"
+        type: string
+        required: true
+
+# Its own group: in the release group, a push to main could replace a waiting withdraw
+concurrency:
+  group: release-withdraw
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  withdraw:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          persist-credentials: false
+      - run: ci/withdraw.sh "$GITHUB_REPOSITORY" "$VERSION" "$REPLACED_BY" "$REASON"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ inputs.version }}
+          REPLACED_BY: ${{ inputs.replaced_by }}
+          REASON: ${{ inputs.reason }}

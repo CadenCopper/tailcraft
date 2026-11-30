@@ -83,7 +83,7 @@ junk_download() {
 
 @test "tc_tailcat_sha256 pins every Linux tarball" {
   for p in linux-amd64 linux-arm64 linux-armv7; do
-    [[ $(tc_tailcat_sha256 "$p") =~ ^[0-9a-f]{64}$ ]]
+    [[ $(tc_tailcat_sha256 "$p") =~ ^[0-9a-f]{64}$ ]] || false
     [ "$(tc_tailcat_url "$p")" = "https://github.com/tailscale/tailcat/releases/download/v0.8.0/tailcat_0.8.0_linux_${p#linux-}.tar.gz" ]
   done
 }
@@ -146,10 +146,10 @@ c, _ = s.accept(); c.recv(100); c.sendall(open(sys.argv[1], "rb").read()); time.
   run tc_install tcAbC-_9
   echo "$output"
   [ "$status" -eq 0 ]
-  [[ $output == *"Your key: $KEY"* ]]
+  [[ $output == *"Your key: $KEY"* ]] || false
   [ "$(cat "$TC_LOG.clip")" = "$KEY" ]
   [ "$(printf '%s\n' "$output" | grep -o '^\[[0-9]/5\]' | tr -d '\n')" = '[1/5][2/5][3/5][4/5][5/5]' ]
-  [[ $output == *github.com/tailscale/tailcat* ]]
+  [[ $output == *github.com/tailscale/tailcat* ]] || false
   grep -q '^tailcat genkey --client --key=client-default$' "$TC_LOG"
   [ -x "$XDG_DATA_HOME/tailcraft/tailcat" ]
   /bin/bash -n "$XDG_DATA_HOME/tailcraft/watchdog.sh"
@@ -164,7 +164,7 @@ c, _ = s.accept(); c.recv(100); c.sendall(open(sys.argv[1], "rb").read()); time.
   mkdir -p "$HOME/keys" && touch "$HOME/keys/client-default"
   run tc_install tcAbC
   [ "$status" -eq 0 ]
-  [[ $output == *"Your key: $KEY"* ]]
+  [[ $output == *"Your key: $KEY"* ]] || false
   grep -q '^tailcat printpub$' "$TC_LOG"
   ! grep -q 'genkey --client' "$TC_LOG"
 }
@@ -175,7 +175,7 @@ c, _ = s.accept(); c.recv(100); c.sendall(open(sys.argv[1], "rb").read()); time.
   tc_tailcat_sha256() { echo 23c0b1887a5ec422f0d18a9c52b4f5357815febdaae738a1eb54036d10bd9ee6; }
   run tc_install tcAbC
   [ "$status" -ne 0 ]
-  [[ $output == *checksum* ]]
+  [[ $output == *checksum* ]] || false
   [ ! -e "$XDG_DATA_HOME/tailcraft" ]
 }
 
@@ -219,7 +219,7 @@ c, _ = s.accept(); c.recv(100); c.sendall(open(sys.argv[1], "rb").read()); time.
 @test "install: a bad address is refused" {
   run tc_install 'a;b'
   [ "$status" -eq 1 ]
-  [[ $output == *'not allowed'* ]]
+  [[ $output == *'not allowed'* ]] || false
 }
 
 # --- uninstall ---
@@ -230,7 +230,7 @@ c, _ = s.accept(); c.recv(100); c.sendall(open(sys.argv[1], "rb").read()); time.
   [ "$status" -eq 0 ]
   run tc_main --uninstall --remove-key
   [ "$status" -eq 0 ]
-  [[ $output == *'Your tailcat key was deleted.'* ]]
+  [[ $output == *'Your tailcat key was deleted.'* ]] || false
   grep -q '^systemctl --user disable --now tailcraft.service$' "$TC_LOG"
   [ ! -e "$XDG_DATA_HOME/tailcraft" ]
   [ ! -e "$XDG_CONFIG_HOME/systemd/user/tailcraft.service" ]
@@ -258,8 +258,8 @@ c, _ = s.accept(); c.recv(100); c.sendall(open(sys.argv[1], "rb").read()); time.
 @test "a saved copy runs with bash join.sh: wrong arguments print usage and change nothing" {
   run env -u TAILCRAFT_SOURCE_ONLY /bin/bash "$JOIN"
   [ "$status" -eq 1 ]
-  [[ $output == *"Usage: bash join.sh '<address>'"* ]]
+  [[ $output == *"Usage: bash join.sh '<address>'"* ]] || false
   run env -u TAILCRAFT_SOURCE_ONLY /bin/bash "$JOIN" 'a;b'
   [ "$status" -eq 1 ]
-  [[ $output == *"not allowed"* ]]
+  [[ $output == *"not allowed"* ]] || false
 }

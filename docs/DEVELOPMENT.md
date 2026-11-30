@@ -45,18 +45,19 @@ Tests: `bats join/join.bats` and `shellcheck -s bash join/join.sh` (`brew instal
 
 ## Tests
 
-All four suites, from the repo root:
+All the suites and the scans, from the repo root:
 
 ```
 (cd helper && go vet ./... && go test ./...)            # Go helper
 (cd plugin && ./gradlew test)                           # plugin (JUnit); also builds the helper
 pwsh -c "Invoke-Pester join/join.Tests.ps1"             # Windows friend script (Pester)
-bats join/join.bats deploy/*.bats && shellcheck -s bash join/join.sh deploy/*.sh   # Linux/macOS friend script and deploy scripts
+bats join/join.bats deploy/*.bats ci/release.bats && shellcheck -s bash join/join.sh deploy/*.sh ci/*.sh   # friend, deploy and release scripts
+ci/scan.sh source                                       # gitleaks and govulncheck (brew install gitleaks)
 ```
 
 ## CI
 
-`.github/workflows/ci.yml` runs on every push and pull request, and every Monday so a new Paper build that breaks TailCraft shows up without a code change. It runs Go (`vet`, `test -race`), the Gradle build, Pester under Windows PowerShell 5.1 and `pwsh`, bats and shellcheck on Linux and macOS, and a real Paper boot test. It needs no secrets.
+`.github/workflows/ci.yml` runs on every push and pull request, and every Monday so a new Paper build that breaks TailCraft shows up without a code change. It runs Go (`vet`, `test -race`), `ci/scan.sh source` (gitleaks and govulncheck), the Gradle build, Pester under Windows PowerShell 5.1 and `pwsh`, bats (including `ci/release.bats`, which tests the release scripts against a fake `gh`) and shellcheck on Linux and macOS, and a real Paper boot test. It needs no secrets.
 
 **Boot test.** `ci/boot-test.sh [--expect-unsupported] <paper-version|latest> <jar>` downloads that version's newest Paper build, checks its SHA-256, and starts it with the jar. It waits for `[TailCraft] Helper ready`, then runs `status`, `invite`, `add Notch <key>` (a real Mojang lookup), `list`, `remove Notch`, `help` and `reload` from the console. It fails if any of them doesn't answer or Paper logs an error. CI runs it on every stable Paper release from 1.21.8 to 26.3 and on `latest`, the newest stable release. On macOS the helper is not supported, so there `--expect-unsupported` checks the plugin refuses it cleanly, stays enabled and still answers its commands.
 
@@ -81,6 +82,39 @@ While `CadenCopper/tailcraft` is private, GitHub serves its release assets only 
 - Mac friends can't install: they also need the macOS tailcat binaries from the release.
 - The update checker finds nothing: the GitHub API returns 404.
 - Build attestations and private vulnerability reporting are unavailable. The release workflow skips the attestation step while the repository is private.
+
+## Releasing
+
+**The release path.** Merging changes into main keeps a release-please PR up to date. Merging that PR is the decision to release. `.github/workflows/release.yml` then:
+
+1. creates the tag and a draft release with the changelog;
+2. runs the whole CI matrix on the tag;
+3. builds the jar, the friend scripts and the macOS tailcat, and writes `SHA256SUMS`;
+4. scans (`ci/scan.sh`):
+   - gitleaks on the source;
+   - govulncheck on the helper source, both helper binaries and both macOS tailcat binaries.
+   A finding stops the release before anything is uploaded;
+5. uploads the files and, once the repo is public, their build attestations;
+6. adds a **Tested on** section to the notes (`ci/release-notes.sh`). It lists every Paper and Java version in CI's `boot` matrix, the server and friend platforms, and the scans. It's read from the matrix the release just passed, so it can't claim more than was tested;
+7. publishes the release through the `release` environment, so it shows in the repo's **Deployments** section (newest active, older ones greyed out);
+8. adds "Replaced by vX. Please update." to the top of the previous release (`ci/mark-replaced.sh`).
+
+A scan finding stops every release, including the fix you need before withdrawing a release. A finding in Go's standard library is fixed by raising the `go` line in `helper/go.mod` to the patched Go release; one in a module, by updating it (Dependabot usually opens that PR).
+
+After 1.0.0 is released, delete `"release-as": "1.0.0"` from `release-please-config.json`. Otherwise every later release PR proposes 1.0.0 again.
+
+Old releases are never deleted: every server's invite links to its own version's release, so deleting one would break invites on servers still running it.
+
+**Dry run.** Actions → Release → Run workflow, with a branch, tag or commit. It runs steps 2–4 and shows the files and the Tested on section on the run's summary page. It publishes nothing and creates no deployment. The dry run is named after the version in `plugin/gradle.properties`.
+
+**Withdrawing a release** with a security problem. First publish the fixed release. Then go to Actions → Withdraw a release → Run workflow, with the version, the fixed version and a one-line reason. `ci/withdraw.sh` then:
+
+- deletes the withdrawn release's jar;
+- swaps its `join.ps1` and `join.sh` for the fixed release's, so old invites install the fixed friend setup and uninstalling keeps working;
+- rewrites its `SHA256SUMS`. The new `SHA256SUMS` has no attestation, but the swapped scripts keep the fixed release's;
+- adds "Withdrawn: <reason>. Use vY instead." to the top of its notes.
+
+It checks everything, and downloads what it needs, before changing anything. Running it again changes nothing more, and running it with a newer fixed version points the notes at that one. Check that the run finished (green in the Actions tab); if it failed part way, run it again. Servers still on the withdrawn version keep working; their owners see the usual update notice.
 
 ## Operations
 
