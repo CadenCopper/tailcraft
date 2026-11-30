@@ -19,7 +19,7 @@ govulncheck() {
 }
 
 gitleaks() {
-  if command -v gitleaks >/dev/null; then command gitleaks "$@"; return; fi
+  if type -P gitleaks >/dev/null; then command gitleaks "$@"; return; fi # a real file, not this function
   if [ ! -x "$bin/gitleaks" ]; then
     [ "$(uname -s)-$(uname -m)" = Linux-x86_64 ] || { echo "install gitleaks first (brew install gitleaks)" >&2; exit 1; }
     tgz=$bin/gitleaks.tar.gz
