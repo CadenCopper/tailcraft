@@ -11,8 +11,10 @@ on:
         type: string
         default: main
 
+# GitHub keeps only one waiting run per group, so dry runs get their own group: a dry run
+# queued behind a release must not replace the release (or the other way round)
 concurrency:
-  group: release
+  group: ${{ github.event_name == 'workflow_dispatch' && 'release-dry-run' || 'release' }}
   cancel-in-progress: false
 
 permissions:
@@ -46,7 +48,8 @@ jobs:
     with:
       ref: ${{ github.event_name == 'workflow_dispatch' && inputs.ref || needs.release-please.outputs.tag_name }}
 
-  # Runs third-party code (Gradle deps, go modules), so it holds no write token
+  # Runs third-party code (Gradle deps, go modules), so it holds no write token. No caches: a dry
+  # run of any ref shares main's cache scope, so a cache could carry its files into a real release.
   build:
     needs: [release-please, ci]
     if: ${{ !cancelled() && needs.ci.result == 'success' }}
@@ -76,12 +79,14 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: helper/go.mod
-          cache-dependency-path: helper/go.sum
+          cache: false
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-disabled: true
       # helper/notices.sh reads the module cache, so the modules must be downloaded
       - run: go mod download
         working-directory: helper

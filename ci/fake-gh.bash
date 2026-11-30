@@ -33,13 +33,19 @@ case $sub in
   download)
     t=$1; shift; dir=.; pats=()
     while [ $# -gt 0 ]; do case $1 in -D) dir=$2; shift ;; -p) pats+=("$2"); shift ;; esac; shift; done
+    got=0
     for f in "$GH_STATE/$t"/*; do
-      n=$(basename "$f"); case $n in body.md | draft) continue ;; esac
+      n=$(basename "$f"); case $n in body.md | draft | '*') continue ;; esac
       if [ ${#pats[@]} -gt 0 ]; then
         hit=0; for p in "${pats[@]}"; do case $n in $p) hit=1 ;; esac; done; [ $hit = 1 ] || continue
       fi
-      cp "$f" "$dir/$n"
-    done ;;
+      cp "$f" "$dir/$n"; got=1
+    done
+    # like real gh: no match is an error
+    if [ $got = 0 ]; then
+      [ ${#pats[@]} -gt 0 ] && echo "no assets match the file pattern" >&2 || echo "no assets to download" >&2
+      exit 1
+    fi ;;
   upload)
     t=$1; shift; echo "gh release upload $t" >> "$LOG"
     while [ $# -gt 0 ]; do

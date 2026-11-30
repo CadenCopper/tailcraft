@@ -99,6 +99,10 @@ While `CadenCopper/tailcraft` is private, GitHub serves its release assets only 
 7. publishes the release through the `release` environment, so it shows in the repo's **Deployments** section (newest active, older ones greyed out);
 8. adds "Replaced by vX. Please update." to the top of the previous release (`ci/mark-replaced.sh`).
 
+A scan finding stops every release, including the fix you need before withdrawing a release. A finding in Go's standard library is fixed by raising the `go` line in `helper/go.mod` to the patched Go release; one in a module, by updating it (Dependabot usually opens that PR).
+
+After 1.0.0 is released, delete `"release-as": "1.0.0"` from `release-please-config.json`. Otherwise every later release PR proposes 1.0.0 again.
+
 Old releases are never deleted: every server's invite links to its own version's release, so deleting one would break invites on servers still running it.
 
 **Dry run.** Actions → Release → Run workflow, with a branch, tag or commit. It runs steps 2–4 and shows the files and the Tested on section on the run's summary page. It publishes nothing and creates no deployment. The dry run is named after the version in `plugin/gradle.properties`.
@@ -110,7 +114,7 @@ Old releases are never deleted: every server's invite links to its own version's
 - rewrites its `SHA256SUMS`. The new `SHA256SUMS` has no attestation, but the swapped scripts keep the fixed release's;
 - adds "Withdrawn: <reason>. Use vY instead." to the top of its notes.
 
-It checks everything before changing anything, and running it again changes nothing more. Servers still on the withdrawn version keep working; their owners see the usual update notice.
+It checks everything, and downloads what it needs, before changing anything. Running it again changes nothing more, and running it with a newer fixed version points the notes at that one. Check that the run finished (green in the Actions tab); if it failed part way, run it again. Servers still on the withdrawn version keep working; their owners see the usual update notice.
 
 ## Operations
 

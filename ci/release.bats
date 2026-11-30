@@ -22,22 +22,22 @@ Y
 @test "notes list every boot version with its Java" {
   run ci/release-notes.sh "$CI_YML"
   [ "$status" -eq 0 ]
-  [[ $output == *"## Tested on"* ]]
-  [[ $output == *"| Paper 1.21.8 | Java 21 |"* ]]
-  [[ $output == *"| Paper 26.3 | Java 25 |"* ]]
-  [[ $output == *"the newest stable Paper at release time | Java 25 |"* ]]
-  [[ $output == *"checked on macOS"* ]]
-  [[ $output == *"govulncheck"* && $output == *"gitleaks"* ]]
-  [[ $output != *"Paper latest"* ]]
+  [[ $output == *"## Tested on"* ]] || false
+  [[ $output == *"| Paper 1.21.8 | Java 21 |"* ]] || false
+  [[ $output == *"| Paper 26.3 | Java 25 |"* ]] || false
+  [[ $output == *"the newest stable Paper at release time | Java 25 |"* ]] || false
+  [[ $output == *"checked on macOS"* ]] || false
+  [[ $output == *"govulncheck"* && $output == *"gitleaks"* ]] || false
+  [[ $output != *"Paper latest"* ]] || false
 }
 
 @test "notes keep the changelog and replace an old Tested on section" {
   printf '# Changelog\n\n* fix a thing\n\n## Tested on\n\nold row\n' > "$BATS_TEST_TMPDIR/body"
   run ci/release-notes.sh "$CI_YML" "$BATS_TEST_TMPDIR/body"
   [ "$status" -eq 0 ]
-  [[ $output == "# Changelog"* ]]
-  [[ $output == *"* fix a thing"* ]]
-  [[ $output != *"old row"* ]]
+  [[ $output == "# Changelog"* ]] || false
+  [[ $output == *"* fix a thing"* ]] || false
+  [[ $output != *"old row"* ]] || false
   [ "$(grep -c '^## Tested on' <<<"$output")" -eq 1 ]
 }
 
@@ -45,7 +45,7 @@ Y
   echo 'jobs: {}' > "$CI_YML"
   run ci/release-notes.sh "$CI_YML"
   [ "$status" -ne 0 ]
-  [[ $output == *"no boot"* ]]
+  [[ $output == *"no boot"* ]] || false
 }
 
 @test "mark-replaced prepends once" {
@@ -56,9 +56,9 @@ Y
   run ci/mark-replaced.sh o/r v1.0.1
   [ "$status" -eq 0 ]
   body=$(cat "$GH_STATE/v1.0.0/body.md")
-  [[ $body == "> Replaced by [v1.0.1](https://github.com/o/r/releases/tag/v1.0.1). Please update."* ]]
+  [[ $body == "> Replaced by [v1.0.1](https://github.com/o/r/releases/tag/v1.0.1). Please update."* ]] || false
   [ "$(grep -c 'Replaced by' <<<"$body")" -eq 1 ]
-  [[ $body == *"old notes"* ]]
+  [[ $body == *"old notes"* ]] || false
   [ "$(cat "$GH_STATE/v1.0.1/body.md")" = "new notes" ]
 }
 
@@ -68,7 +68,7 @@ Y
   make_release v1.0.2 "new notes"
   run ci/mark-replaced.sh o/r v1.0.2
   [ "$status" -eq 0 ]
-  [[ $(cat "$GH_STATE/v1.0.0/body.md") == "> Replaced by [v1.0.2]"* ]]
+  [[ $(cat "$GH_STATE/v1.0.0/body.md") == "> Replaced by [v1.0.2]"* ]] || false
   [ "$(cat "$GH_STATE/v1.0.1/body.md")" = "draft notes" ]
 }
 
@@ -84,7 +84,7 @@ Y
   make_release v1.0.0 "first"
   run ci/mark-replaced.sh o/r v1.0.0
   [ "$status" -eq 0 ]
-  [[ $output == *"no earlier release"* ]]
+  [[ $output == *"no earlier release"* ]] || false
   [ "$(writes)" -eq 0 ]
 }
 
@@ -111,8 +111,8 @@ sums() { (cd "$GH_STATE/v1.0.0" && for f in join.ps1 join.sh tailcat-darwin-arm6
   [ "$(cat "$GH_STATE/v1.0.0/join.sh")" = new-sh ]
   [ "$(cat "$GH_STATE/v1.0.0/SHA256SUMS")" = "$(sums)" ]
   body=$(cat "$GH_STATE/v1.0.0/body.md")
-  [[ $body == "> **Withdrawn:** bad gate. Use [v1.0.1](https://github.com/o/r/releases/tag/v1.0.1) instead."* ]]
-  [[ $body == *"# 1.0.0 notes"* ]]
+  [[ $body == "> **Withdrawn:** bad gate. Use [v1.0.1](https://github.com/o/r/releases/tag/v1.0.1) instead."* ]] || false
+  [[ $body == *"# 1.0.0 notes"* ]] || false
   [ "$(cat "$GH_STATE/v1.0.1/join.ps1")" = new-ps1 ]
 }
 
@@ -155,4 +155,39 @@ sums() { (cd "$GH_STATE/v1.0.0" && for f in join.ps1 join.sh tailcat-darwin-arm6
   [ "$status" -eq 0 ]
   [ ! -e pwned ] && [ ! -e pwned2 ]
   grep -qF 'gate $(touch pwned) `touch pwned2`. Use' "$GH_STATE/v1.0.0/body.md"
+}
+
+@test "withdraw changes nothing when the fixed release has no friend scripts" {
+  withdraw_fixture
+  rm "$GH_STATE/v1.0.1/join.ps1" "$GH_STATE/v1.0.1/join.sh"
+  asset v1.0.1 TailCraft-1.0.1.jar "jar"
+  run ci/withdraw.sh o/r v1.0.0 v1.0.1 "bad gate"
+  [ "$status" -ne 0 ]
+  [ "$(writes)" -eq 0 ]
+  [ -e "$GH_STATE/v1.0.0/TailCraft-1.0.0.jar" ]
+}
+
+@test "withdrawing again with a newer fix points the notes at the newer fix" {
+  withdraw_fixture
+  ci/withdraw.sh o/r v1.0.0 v1.0.1 "bad gate"
+  make_release v1.0.2 "# 1.0.2 notes"
+  asset v1.0.2 join.ps1 "newer-ps1"
+  asset v1.0.2 join.sh "newer-sh"
+  run ci/withdraw.sh o/r v1.0.0 v1.0.2 "bad gate"
+  [ "$status" -eq 0 ]
+  body=$(cat "$GH_STATE/v1.0.0/body.md")
+  [[ $body == "> **Withdrawn:** bad gate. Use [v1.0.2](https://github.com/o/r/releases/tag/v1.0.2) instead."* ]] || false
+  [ "$(grep -c 'Withdrawn' <<<"$body")" -eq 1 ]
+  [[ $body == *"# 1.0.0 notes"* ]] || false
+  [ "$(cat "$GH_STATE/v1.0.0/join.ps1")" = newer-ps1 ]
+}
+
+@test "withdraw drops a trailing period and refuses < in the reason" {
+  withdraw_fixture
+  run ci/withdraw.sh o/r v1.0.0 v1.0.1 "an <!-- comment"
+  [ "$status" -ne 0 ]
+  [ "$(writes)" -eq 0 ]
+  run ci/withdraw.sh o/r v1.0.0 v1.0.1 "bad gate."
+  [ "$status" -eq 0 ]
+  [[ $(cat "$GH_STATE/v1.0.0/body.md") == "> **Withdrawn:** bad gate. Use ["* ]] || false
 }

@@ -19,8 +19,9 @@ on:
         type: string
         required: true
 
+# Its own group: in the release group, a push to main could replace a waiting withdraw
 concurrency:
-  group: release
+  group: release-withdraw
   cancel-in-progress: false
 
 permissions:

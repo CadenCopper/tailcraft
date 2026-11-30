@@ -31,5 +31,5 @@ if grep -q -E 'os: *macos-latest.*--expect-unsupported' "$ci"; then
 fi
 echo "$server"
 echo "- **Friend setup:** Windows PowerShell 5.1 and 7, Linux and macOS."
-echo "- **Scanned:** govulncheck found no known vulnerabilities in the server helpers or the macOS tailcat; gitleaks found no secrets in the source."
+echo "- **Scanned:** govulncheck found no known vulnerability in code that the server helpers or the macOS tailcat call; gitleaks found no secrets in the source."
 echo "- **Checksums:** \`SHA256SUMS\`. Releases made after the repository went public also carry a GitHub build attestation; see [SECURITY.md](https://github.com/CadenCopper/tailcraft/blob/main/SECURITY.md#checking-a-download)."
