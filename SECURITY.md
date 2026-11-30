@@ -30,3 +30,5 @@ Problems in tailcat itself or in Tailscale's relays belong to [Tailscale](https:
 ## Supported versions
 
 Only the latest minor version gets security fixes. Update to it before reporting.
+
+A release with a security problem is withdrawn once the fix is out. Its release page then says so at the top and names the release to use instead. Its jar is removed, and its friend scripts are replaced with the fixed ones.
