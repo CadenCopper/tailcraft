@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.1](https://github.com/CadenCopper/tailcraft/compare/v1.0.0...v1.0.1) (2026-12-01)
+
+
+### Bug Fixes
+
+* ship the licenses of everything in the release binaries ([#10](https://github.com/CadenCopper/tailcraft/issues/10)) ([bfe9af5](https://github.com/CadenCopper/tailcraft/commit/bfe9af5363d2f45f79fe3a2c8e9aa22fa09ab630))
+
 ## [1.0.0](https://github.com/CadenCopper/tailcraft/releases/tag/v1.0.0) (2026-11-30)
 
 
