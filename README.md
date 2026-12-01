@@ -120,6 +120,6 @@ See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md). In short, `cd plugin && ./gradle
 
 ## License
 
-TailCraft is MIT-licensed; see [LICENSE](LICENSE). The jar bundles a helper built from tailcat (BSD-3-Clause) and other open-source Go modules. Their licenses are in the jar at `META-INF/THIRD_PARTY_NOTICES.txt`.
+TailCraft is MIT-licensed; see [LICENSE](LICENSE). The jar bundles a helper built with Go from tailcat (BSD-3-Clause) and other open-source Go modules. Their licenses are in the jar at `META-INF/THIRD_PARTY_NOTICES.txt`. Each release also carries tailcat built for macOS (`tailcat-darwin-*`), with its licenses in `tailcat-darwin-THIRD_PARTY_NOTICES.txt`.
 
 TailCraft is not affiliated with or endorsed by Tailscale, PaperMC or Mojang.

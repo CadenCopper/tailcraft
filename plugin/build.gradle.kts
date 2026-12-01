@@ -39,7 +39,7 @@ val helperArm64 = helperTask("arm64")
 val buildHelper = tasks.register<Exec>("buildHelper") {
     dependsOn(helperAmd64, helperArm64)
     workingDir = file("../helper")
-    inputs.files(helperAmd64, helperArm64)
+    inputs.files(helperAmd64, helperArm64, "../helper/notices.sh")
     outputs.file("../helper/dist/THIRD_PARTY_NOTICES.txt")
     commandLine("bash", "-c",
         "mods() { go version -m \"\$1\" | awk '\$1==\"dep\"{print \$2, \$3}'; } && " +

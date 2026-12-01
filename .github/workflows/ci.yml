@@ -134,8 +134,8 @@ jobs:
             sudo apt-get update
             sudo apt-get install -y bats shellcheck
           fi
-      - run: bats join/join.bats deploy/install-server.bats ci/release.bats
-      - run: shellcheck -s bash join/join.sh deploy/*.sh ci/*.sh
+      - run: bats join/join.bats deploy/install-server.bats ci/release.bats helper/notices.bats
+      - run: shellcheck -s bash join/join.sh deploy/*.sh ci/*.sh helper/*.sh
 
   boot:
     needs: plugin

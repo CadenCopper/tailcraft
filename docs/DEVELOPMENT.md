@@ -51,7 +51,7 @@ All the suites and the scans, from the repo root:
 (cd helper && go vet ./... && go test ./...)            # Go helper
 (cd plugin && ./gradlew test)                           # plugin (JUnit); also builds the helper
 pwsh -c "Invoke-Pester join/join.Tests.ps1"             # Windows friend script (Pester)
-bats join/join.bats deploy/*.bats ci/release.bats && shellcheck -s bash join/join.sh deploy/*.sh ci/*.sh   # friend, deploy and release scripts
+bats join/join.bats deploy/*.bats ci/release.bats helper/notices.bats && shellcheck -s bash join/join.sh deploy/*.sh ci/*.sh helper/*.sh   # friend, deploy, release and notices scripts
 ci/scan.sh source                                       # gitleaks and govulncheck (brew install gitleaks)
 ```
 

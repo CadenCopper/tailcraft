@@ -104,6 +104,12 @@ jobs:
             GOOS=darwin GOARCH=$arch CGO_ENABLED=0 go build -trimpath -ldflags '-s -w' \
               -o "$GITHUB_WORKSPACE/dist/tailcat-darwin-$arch" github.com/tailscale/tailcat/cmd/tailcat
           done
+          # Its licenses ship beside it. One file covers both, so both must link the same modules.
+          mods() { go version -m "$1" | awk '$1=="dep"{print $2, $3}'; }
+          diff <(mods "$GITHUB_WORKSPACE/dist/tailcat-darwin-arm64") <(mods "$GITHUB_WORKSPACE/dist/tailcat-darwin-amd64") ||
+            { echo "::error::the arm64 and amd64 tailcat builds link different modules"; exit 1; }
+          "$GITHUB_WORKSPACE/helper/notices.sh" "$GITHUB_WORKSPACE/dist/tailcat-darwin-arm64" \
+            "$GITHUB_WORKSPACE/dist/tailcat-darwin-THIRD_PARTY_NOTICES.txt"
       - name: Stage and checksum
         run: |
           set -euo pipefail
