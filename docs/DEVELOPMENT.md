@@ -101,8 +101,6 @@ While `CadenCopper/tailcraft` is private, GitHub serves its release assets only 
 
 A scan finding stops every release, including the fix you need before withdrawing a release. A finding in Go's standard library is fixed by raising the `go` line in `helper/go.mod` to the patched Go release; one in a module, by updating it (Dependabot usually opens that PR).
 
-After 1.0.0 is released, delete `"release-as": "1.0.0"` from `release-please-config.json`. Otherwise every later release PR proposes 1.0.0 again.
-
 Old releases are never deleted: every server's invite links to its own version's release, so deleting one would break invites on servers still running it.
 
 **Dry run.** Actions → Release → Run workflow, with a branch, tag or commit. It runs steps 2–4 and shows the files and the Tested on section on the run's summary page. It publishes nothing and creates no deployment. The dry run is named after the version in `plugin/gradle.properties`.
