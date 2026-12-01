@@ -1,6 +1,6 @@
 # Changelog
 
-## [1.0.0](https://github.com/CadenCopper/tailcraft/compare/v0.3.0...v1.0.0) (2026-11-30)
+## [1.0.0](https://github.com/CadenCopper/tailcraft/releases/tag/v1.0.0) (2026-11-30)
 
 
 ### Features
@@ -13,5 +13,3 @@
 
 * **deps:** Bump the minor-and-patch group in /helper with 2 updates ([#2](https://github.com/CadenCopper/tailcraft/issues/2)) ([4a34b6a](https://github.com/CadenCopper/tailcraft/commit/4a34b6a3104447886a9950c1a3ea8216d93eea51))
 * **join:** install the tailcat v0.8.0 client for friends ([#5](https://github.com/CadenCopper/tailcraft/issues/5)) ([1ee84cb](https://github.com/CadenCopper/tailcraft/commit/1ee84cb61a56e422c95b08d7b10870f1c25543b5))
-
-## Changelog
