@@ -4,7 +4,7 @@ Thanks for helping. Bug reports and feature ideas go in the issue forms. For sec
 
 ## Build and test
 
-You need Go 1.27.4 or newer, Java 21, PowerShell 7 with Pester, bats-core and shellcheck. [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) has the toolchain details.
+You need Go 1.27.5 or newer, Java 21, PowerShell 7 with Pester, bats-core and shellcheck. [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) has the toolchain details.
 
 Build the plugin jar (it builds the helper too): `cd plugin && ./gradlew build`. The jar is in `plugin/build/libs/`.
 

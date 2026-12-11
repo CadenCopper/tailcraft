@@ -4,7 +4,7 @@ How to build, test and run TailCraft, plus notes for operating it. Installing is
 
 ## Toolchain (macOS dev)
 
-- Go 1.27.4 (`brew install go`); helper module `github.com/CadenCopper/tailcraft/helper`
+- Go 1.27.5 (`brew install go`); helper module `github.com/CadenCopper/tailcraft/helper`
 - tailcat pinned in `helper/go.mod`: `v0.8.0`. The friend scripts install the tailcat v0.8.0 client too (`$TailcatVersion` in join.ps1, `TC_TAILCAT_VERSION` in join.sh, and the macOS build in release.yml); bump them together. Stock Go builds it; no toolchain directive. Its `build-tags.txt` lists optional `ts_omit_*` tags for smaller binaries.
 - Java 21: `export JAVA_HOME=/opt/homebrew/opt/openjdk@21`; Gradle 9.9.1; plugin is in `plugin/`
 - PowerShell 7.7.0 (`brew install powershell`; there is no cask of that name)
@@ -149,5 +149,5 @@ Paths are relative to the server directory. Stop the server before editing any f
 - Invites carry the short address, so each friend's forward fetches the DERP map from tailcat.dev when it starts.
 - `/tailcraft remove` un-whitelists the player even if they were whitelisted before the plugin added them. Re-add with `/whitelist add <name>`.
 - `dns-name` and its TXT record (short address) are untested. Leave `dns-name` empty until they are.
-- Gradle builds the helper and runs `helper/notices.sh`, which fails the build if a bundled Go module has no license file. So `go` (1.27.4 or newer) must be on the Gradle daemon's PATH, with `JAVA_HOME=/opt/homebrew/opt/openjdk@21`.
+- Gradle builds the helper and runs `helper/notices.sh`, which fails the build if a bundled Go module has no license file. So `go` (1.27.5 or newer) must be on the Gradle daemon's PATH, with `JAVA_HOME=/opt/homebrew/opt/openjdk@21`.
 
