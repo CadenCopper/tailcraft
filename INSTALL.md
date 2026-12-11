@@ -28,7 +28,7 @@ deploy/install-server.sh [--release vX.Y.Z] <ssh-host> <server-dir> [systemd-ser
 - With a systemd service name, the script restarts the server and waits until the helper is up. Without one, restart the server yourself.
 
 <!-- x-release-please-start-version -->
-Example: `deploy/install-server.sh --release v1.0.1 mc-box /opt/minecraft minecraft`
+Example: `deploy/install-server.sh --release v1.0.2 mc-box /opt/minecraft minecraft`
 <!-- x-release-please-end -->
 
 The script checks that the server is Linux x86_64 or aarch64 and has a `plugins/` folder, then gets the jar (the release, or a local build) and installs it as `plugins/TailCraft.jar`, replacing any older copy. The jar gets the same owner as `plugins/`.

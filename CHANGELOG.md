@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.2](https://github.com/CadenCopper/tailcraft/compare/v1.0.1...v1.0.2) (2026-12-11)
+
+
+### Bug Fixes
+
+* patch Go 1.27.5, golang.org/x/net and github.com/pkg/sftp ([#14](https://github.com/CadenCopper/tailcraft/issues/14)) ([bb2d671](https://github.com/CadenCopper/tailcraft/commit/bb2d671421a6bbc3ab0ec3e14e169bb2fb8bf9c7))
+
 ## [1.0.1](https://github.com/CadenCopper/tailcraft/compare/v1.0.0...v1.0.1) (2026-12-01)
 
 
