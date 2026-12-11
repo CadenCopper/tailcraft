@@ -8,7 +8,9 @@
       "force-tag-creation": true,
       "changelog-path": "CHANGELOG.md",
       "extra-files": [
-        { "type": "generic", "path": "plugin/gradle.properties" }
+        { "type": "generic", "path": "plugin/gradle.properties" },
+        { "type": "generic", "path": "INSTALL.md" },
+        { "type": "generic", "path": "docs/FRIENDS.md" }
       ]
     }
   }

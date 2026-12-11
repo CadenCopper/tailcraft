@@ -13,9 +13,11 @@ A friend runs a Minecraft server with TailCraft and sent you a line to paste. Th
 
 On Windows the line looks like this (in yours, the version and the address differ):
 
+<!-- x-release-please-start-version -->
 ```
-irm 'https://github.com/CadenCopper/tailcraft/releases/download/v1.0.0/join.ps1' | iex; Join-TailCraft -Address 'tc...'
+irm 'https://github.com/CadenCopper/tailcraft/releases/download/v1.0.1/join.ps1' | iex; Join-TailCraft -Address 'tc...'
 ```
+<!-- x-release-please-end -->
 
 It has three parts:
 
