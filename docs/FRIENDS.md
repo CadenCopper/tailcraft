@@ -15,7 +15,7 @@ On Windows the line looks like this (in yours, the version and the address diffe
 
 <!-- x-release-please-start-version -->
 ```
-irm 'https://github.com/CadenCopper/tailcraft/releases/download/v1.0.1/join.ps1' | iex; Join-TailCraft -Address 'tc...'
+irm 'https://github.com/CadenCopper/tailcraft/releases/download/v1.0.2/join.ps1' | iex; Join-TailCraft -Address 'tc...'
 ```
 <!-- x-release-please-end -->
 
