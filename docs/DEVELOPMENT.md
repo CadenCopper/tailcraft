@@ -6,7 +6,7 @@ How to build, test and run TailCraft, plus notes for operating it. Installing is
 
 - Go 1.27.5 (`brew install go`); helper module `github.com/CadenCopper/tailcraft/helper`
 - tailcat pinned in `helper/go.mod`: `v0.8.0`. The friend scripts install the tailcat v0.8.0 client too (`$TailcatVersion` in join.ps1, `TC_TAILCAT_VERSION` in join.sh, and the macOS build in release.yml); bump them together. Stock Go builds it; no toolchain directive. Its `build-tags.txt` lists optional `ts_omit_*` tags for smaller binaries.
-- Java 21: `export JAVA_HOME=/opt/homebrew/opt/openjdk@21`; Gradle 9.9.1; plugin is in `plugin/`
+- Java 21 (`brew install openjdk@21`): `export JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home`. Gradle needs the JDK home inside the keg, not `/opt/homebrew/opt/openjdk@21` itself. Gradle 9.9.1; plugin is in `plugin/`
 - PowerShell 7.7.0 (`brew install powershell`; there is no cask of that name)
 
 ## Build
@@ -14,7 +14,7 @@ How to build, test and run TailCraft, plus notes for operating it. Installing is
 ```
 # helper: Go tests; plugin: builds the helper too, then the jar with LICENSE and THIRD_PARTY_NOTICES in META-INF
 cd helper && go vet ./... && go test ./...
-cd plugin && JAVA_HOME=/opt/homebrew/opt/openjdk@21 ./gradlew build   # plugin/build/libs/TailCraft-0.1.0.jar
+cd plugin && ./gradlew -Porg.gradle.java.installations.paths="$JAVA_HOME" build   # plugin/build/libs/TailCraft-<version>.jar
 ```
 
 ## Friend installer
@@ -73,15 +73,12 @@ Older 1.21 releases (1.21.1, 1.21.4 and 1.21.7) also booted and answered every c
 
 The plugin's number is low because `TailCraftCommand`, `TailCraftPlugin` and `HelperProcess` only run inside a real server; the boot test covers them instead. Most of the logic they call is at or near 100% (keys, invites, completions, updates); `Messages` (67%) and `ConfigMigrator` (38%) are the gaps worth filling first. `join.sh` has no coverage number: bats can't measure it, and its 31 tests matter more. Raise a floor when you add tests.
 
-## Private-repo limits
+## Before the repo was public
 
-While `CadenCopper/tailcraft` is private, GitHub serves its release assets only to signed-in collaborators. So until it is public:
+`CadenCopper/tailcraft` was private until 2026-12-11. What that left behind:
 
-- CI, release PRs, GitHub Releases and `install-server.sh --release` (with a `gh` login) work.
-- Friend invites don't: they download `join.ps1` or `join.sh` from the release. Set `join-script-url-windows` and `join-script-url-unix` to another https copy to test before then.
-- Mac friends can't install: they also need the macOS tailcat binaries from the release.
-- The update checker finds nothing: the GitHub API returns 404.
-- Build attestations and private vulnerability reporting are unavailable. The release workflow skips the attestation step while the repository is private.
+- Releases up to v1.0.2 were published while it was private, so they have no build attestations. Later releases get them; the release workflow skips that step only while a repository is private.
+- 0.x servers used gist copies of the friend scripts, set in `join-script-url-windows` and `join-script-url-unix`, because private release assets need a GitHub login. An upgraded server keeps those values until they are cleared (see [INSTALL.md](../INSTALL.md#upgrading)), and the plugin warns about them at start and on reload.
 
 ## Releasing
 
@@ -143,11 +140,11 @@ Paths are relative to the server directory. Stop the server before editing any f
 - The invite line (`irm ... | iex`) and the read-first path in docs/FRIENDS.md (`Get-Content -Raw ... | iex`) run script *text*. PowerShell checks no signature for text, so signing `join.ps1` changes nothing for either. It would only matter for someone running a saved `join.ps1` as a file under an `AllSigned` or `RemoteSigned` policy.
 - `tailcat.exe` is Tailscale's binary, downloaded from their release and checked by hash. Signing it isn't ours to do. The 2026-11-17 Windows test showed no SmartScreen or Defender prompt.
 - Windows signing, if wanted: Microsoft's Artifact Signing (formerly Trusted Signing) accepts individual developers in the US or Canada, on a paid pay-as-you-go Azure subscription. Basic includes 5,000 signatures a month. Microsoft's pricing page showed no price when checked, so see the Azure pricing calculator. Classic code-signing certificates from a CA cost more and need a hardware token.
-- macOS: signing and notarizing `tailcat-darwin-*` needs the Apple Developer Program, $99 a year for an individual. A file `curl` downloads gets no quarantine flag, so Gatekeeper doesn't stop it today. This is untested until the repo is public.
+- macOS: signing and notarizing `tailcat-darwin-*` needs the Apple Developer Program, $99 a year for an individual. A file `curl` downloads gets no quarantine flag, so Gatekeeper doesn't stop it today. The first Mac friend install, from the public v1.0.2 release on 2026-12-11, worked end to end.
 
 **Known gaps.**
 - Invites carry the short address, so each friend's forward fetches the DERP map from tailcat.dev when it starts.
 - `/tailcraft remove` un-whitelists the player even if they were whitelisted before the plugin added them. Re-add with `/whitelist add <name>`.
 - `dns-name` and its TXT record (short address) are untested. Leave `dns-name` empty until they are.
-- Gradle builds the helper and runs `helper/notices.sh`, which fails the build if a bundled Go module has no license file. So `go` (1.27.5 or newer) must be on the Gradle daemon's PATH, with `JAVA_HOME=/opt/homebrew/opt/openjdk@21`.
+- Gradle builds the helper and runs `helper/notices.sh`, which fails the build if a bundled Go module has no license file. So `go` (1.27.5 or newer) must be on the Gradle daemon's PATH, with `JAVA_HOME` set as in [Toolchain](#toolchain-macos-dev).
 

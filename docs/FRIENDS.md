@@ -107,6 +107,10 @@ Every release also lists a SHA-256 fingerprint for each file in `SHA256SUMS` on 
 
 If Minecraft can't connect, wait 90 seconds and try again. The tunnel restarts itself after your friend's server restarts.
 
+## "Invalid session" when you join
+
+This error comes from Minecraft's own login, not from the tunnel. It means your launcher's sign-in is stale, usually an old Mojang account login. In the Minecraft Launcher, sign out, sign back in with your Microsoft account, then join `localhost` again.
+
 ## Remove it
 
 Paste your line again, with the end changed:

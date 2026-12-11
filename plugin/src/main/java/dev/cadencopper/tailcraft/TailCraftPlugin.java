@@ -79,11 +79,19 @@ public final class TailCraftPlugin extends JavaPlugin implements Listener {
         if (!scriptUrlUnix.isEmpty() && !InviteBuilder.isSafeScriptUrl(scriptUrlUnix)) {
             getLogger().warning("join-script-url-unix is not a safe https URL; /tailcraft invite will leave it out");
         }
+        warnIfGist(scriptUrl, scriptUrlUnix);
         if (!dnsName.isEmpty() && !InviteBuilder.isSafeAddress(dnsName)) {
             getLogger().severe("dns-name '" + dnsName + "' has characters outside [A-Za-z0-9._:-]; not starting the helper");
             return;
         }
         startHelper();
+    }
+
+    private void warnIfGist(String windows, String unix) {
+        if (InviteBuilder.isGistUrl(windows) || InviteBuilder.isGistUrl(unix)) {
+            getLogger().warning("join-script-url-windows or join-script-url-unix still points at a gist with an old friend script."
+                    + " Set both to \"\" in config.yml and run /tailcraft reload so invites use this release's scripts.");
+        }
     }
 
     private void startHelper() {
@@ -150,6 +158,7 @@ public final class TailCraftPlugin extends JavaPlugin implements Listener {
         if (!url.isEmpty() && !InviteBuilder.isSafeScriptUrl(url)) {
             getLogger().warning("join-script-url-windows is not a safe https URL; /tailcraft invite will refuse to print it");
         }
+        warnIfGist(url, urlUnix);
 
         List<String> changes = new ArrayList<>();
         if (!dns.equals(dnsName)) changes.add("dns-name");
