@@ -99,7 +99,9 @@ jobs:
           mkdir -p dist "$RUNNER_TEMP/tc"
           cd "$RUNNER_TEMP/tc"
           go mod init tailcat-build
-          go get github.com/tailscale/tailcat/cmd/tailcat@v0.8.0
+          # Raise modules with known vulnerabilities to the fixed versions helper/go.mod uses,
+          # so ci/scan.sh binaries passes; tailcat v0.8.0's own go.mod has older ones.
+          go get github.com/tailscale/tailcat/cmd/tailcat@v0.8.0 golang.org/x/net@v0.64.0 github.com/pkg/sftp@v1.13.13
           for arch in arm64 amd64; do
             GOOS=darwin GOARCH=$arch CGO_ENABLED=0 go build -trimpath -ldflags '-s -w' \
               -o "$GITHUB_WORKSPACE/dist/tailcat-darwin-$arch" github.com/tailscale/tailcat/cmd/tailcat
