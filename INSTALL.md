@@ -27,13 +27,15 @@ deploy/install-server.sh [--release vX.Y.Z] <ssh-host> <server-dir> [systemd-ser
 - `<server-dir>` is the folder that holds the Paper jar and `plugins/`, for example `/opt/minecraft`.
 - With a systemd service name, the script restarts the server and waits until the helper is up. Without one, restart the server yourself.
 
-Example: `deploy/install-server.sh --release v0.2.0 mc-box /opt/minecraft minecraft`
+<!-- x-release-please-start-version -->
+Example: `deploy/install-server.sh --release v1.0.1 mc-box /opt/minecraft minecraft`
+<!-- x-release-please-end -->
 
 The script checks that the server is Linux x86_64 or aarch64 and has a `plugins/` folder, then gets the jar (the release, or a local build) and installs it as `plugins/TailCraft.jar`, replacing any older copy. The jar gets the same owner as `plugins/`.
 
 **By hand** (any host, including hosting panels):
 
-1. Build: `cd plugin && ./gradlew build`. The jar is `plugin/build/libs/TailCraft-<version>.jar`.
+1. Get the jar: download `TailCraft-<version>.jar` and `SHA256SUMS` from the [latest release](https://github.com/CadenCopper/tailcraft/releases/latest) and check it with `shasum -a 256 -c SHA256SUMS --ignore-missing` (`sha256sum` on Linux). Or build it: `cd plugin && ./gradlew build` makes `plugin/build/libs/TailCraft-<version>.jar`.
 2. Copy it into the server's `plugins/` folder and delete any older `TailCraft-*.jar`.
 3. Restart the server with a full stop and start. `/reload` is not supported.
 4. In the log, look for `[TailCraft] Helper ready at address …`.
