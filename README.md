@@ -27,7 +27,7 @@ TailCraft is a Paper plugin that gives your server a private, encrypted tunnel b
 ```
 
 1. The plugin starts a small bundled helper that gives the server a permanent tailcat address. Both sides connect outward, so the router needs no forwarded port.
-2. A friend pastes the line from `/tailcraft invite` into PowerShell (Windows) or a terminal (Linux, and macOS once TailCraft has a public release). It explains each of its five steps as it goes: it installs tailcat, creates the friend's key, and sets up a background service that starts the tunnel at login (a hidden scheduled task on Windows, a systemd user service on Linux, a LaunchAgent on macOS).
+2. A friend pastes the line from `/tailcraft invite` into PowerShell (Windows) or a terminal (Linux and macOS). It explains each of its five steps as it goes: it installs tailcat, creates the friend's key, and sets up a background service that starts the tunnel at login (a hidden scheduled task on Windows, a systemd user service on Linux, a LaunchAgent on macOS).
 3. You approve their key with `/tailcraft add <name> <key>`. That also whitelists their Minecraft account.
 4. Paper sees every tunnel player as coming from `127.0.0.1`. The usual whitelist, bans and permissions all still apply.
 
@@ -43,7 +43,7 @@ TailCraft is a Paper plugin that gives your server a private, encrypted tunnel b
 ## Requirements
 
 - **Server:** Paper 1.21.8 or newer: 1.21.8 to 1.21.11 with Java 21, or 26.x with Java 25. CI starts a real server on every stable Paper release in that range, and on the newest one each week. The jar bundles helpers for Linux x86_64 and Linux ARM64 (aarch64, such as a Raspberry Pi 4 or 5) and picks the right one at start.
-- **Friends:** Minecraft Java Edition on Windows 10 or 11, or on Linux (x86_64, ARM64 or ARMv7, with a systemd user session). macOS friends (Intel or Apple silicon) can join after TailCraft's first public release.
+- **Friends:** Minecraft Java Edition on Windows 10 or 11, on Linux (x86_64, ARM64 or ARMv7, with a systemd user session), or on macOS (Intel or Apple silicon).
 
 On any other server platform (Windows, macOS, other CPUs) the plugin still loads and its commands work, but the helper doesn't start. `/tailcraft status` says why.
 
