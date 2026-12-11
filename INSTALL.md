@@ -7,7 +7,7 @@ TailCraft lets approved friends join your Paper server over an encrypted Tailcat
 | Who | Needs |
 | --- | ----- |
 | Server | Paper 1.21.8 or newer (1.21.8 to 1.21.11 with Java 21, 26.x with Java 25), on **Linux x86_64 or ARM64** (aarch64, such as a Raspberry Pi 4 or 5). The plugin bundles a helper for each and picks the right one. On other platforms (Windows-hosted servers, for example) the commands still work but the helper doesn't start, and `tailcraft status` says why. Outbound internet; no inbound ports. |
-| Build machine | Go 1.27.4 or newer and Java 21 (see [DEVELOPMENT](docs/DEVELOPMENT.md#toolchain-macos-dev)). For the script: SSH access to the server. |
+| Build machine | Go 1.27.5 or newer and Java 21 (see [DEVELOPMENT](docs/DEVELOPMENT.md#toolchain-macos-dev)). For the script: SSH access to the server. |
 | Friends | Minecraft Java Edition for the server's version, on Windows 10 or 11, or Linux (x86_64, ARM64 or ARMv7) with a systemd user session. macOS (Intel or Apple silicon) works after the public release. No admin rights needed. |
 
 The plugin doesn't care where the server lives on disk. It keeps everything in `plugins/TailCraft/` and reads the game port from Paper.

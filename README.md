@@ -116,7 +116,7 @@ Approved friends are stored in `plugins/TailCraft/keys.yml`. The server's identi
 
 ## Building from source
 
-See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md). In short, `cd plugin && ./gradlew build` with Go 1.27.4+ and Java 21 installed.
+See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md). In short, `cd plugin && ./gradlew build` with Go 1.27.5+ and Java 21 installed.
 
 ## License
 
