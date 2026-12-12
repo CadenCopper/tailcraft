@@ -14,6 +14,11 @@ final class InviteBuilder {
         return s != null && SAFE_URL.matcher(s).matches();
     }
 
+    /** True for a gist link, which 0.x configs used before the friend scripts shipped with each release. */
+    static boolean isGistUrl(String s) {
+        return s != null && (s.startsWith("https://gist.github.com/") || s.startsWith("https://gist.githubusercontent.com/"));
+    }
+
     /** The configured script URL, or when empty this plugin version's release asset, so friends get the script that matches the server. */
     static String scriptUrl(String configured, String version, String file) {
         return configured.isEmpty() ? "https://github.com/CadenCopper/tailcraft/releases/download/v" + version + "/" + file : configured;

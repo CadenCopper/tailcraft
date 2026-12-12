@@ -73,6 +73,12 @@ Keys that aren't approved get no reply at all, so the server looks like it isn't
 
 Once a friend has joined through the tunnel, delete the port 25565 forward on your router. Players on your home network can still join directly at the server's LAN address.
 
+### Upgrading
+
+Install the new jar the same way as the first time: the script replaces the old `plugins/TailCraft.jar`, and by hand you delete the older `TailCraft-*.jar`. Then restart with a full stop and start. `plugins/TailCraft/` (friends, config and the server's identity) is kept, so friends who already joined don't need to do anything.
+
+**From 0.x:** your `config.yml` keeps its old `join-script-url-windows` and `join-script-url-unix` values. On 0.x these pointed at copies of the friend scripts in a GitHub gist, and new invites keep using those old scripts until you clear them. Set both to `""` and run `tailcraft reload`; invites then use the scripts from your version's GitHub release. TailCraft logs a warning at start and on reload while either value still points at a gist.
+
 ## Friends (Windows)
 
 Send your friend this, with the line and the link from `tailcraft invite` filled in:

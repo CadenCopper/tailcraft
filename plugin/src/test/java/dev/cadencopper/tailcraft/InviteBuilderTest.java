@@ -1,6 +1,7 @@
 package dev.cadencopper.tailcraft;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -24,6 +25,16 @@ class InviteBuilderTest {
     void txtRecord() {
         assertEquals("mc.example.com. 300 IN TXT \"tailcat=tcFULL\"",
                 InviteBuilder.txtRecord("mc.example.com", "tcFULL"));
+    }
+
+    @Test
+    void gistUrl() {
+        assertTrue(InviteBuilder.isGistUrl("https://gist.githubusercontent.com/someone/abc/raw/join.ps1"));
+        assertTrue(InviteBuilder.isGistUrl("https://gist.github.com/someone/abc"));
+        assertFalse(InviteBuilder.isGistUrl(InviteBuilder.scriptUrl("", "1.0.2", "join.ps1")));
+        assertFalse(InviteBuilder.isGistUrl("https://example.com/gist.github.com/join.ps1"));
+        assertFalse(InviteBuilder.isGistUrl(""));
+        assertFalse(InviteBuilder.isGistUrl(null));
     }
 
     @Test
