@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.0.3](https://github.com/CadenCopper/tailcraft/compare/v1.0.2...v1.0.3) (2026-12-15)
+
+
+### Bug Fixes
+
+* **deps:** Bump tailscale.com ([#12](https://github.com/CadenCopper/tailcraft/issues/12)) ([6ac7b41](https://github.com/CadenCopper/tailcraft/commit/6ac7b41a607ae23a9e253f4f3f3537caef2bf0fe))
+* say when Mojang's account lookup may be down ([#20](https://github.com/CadenCopper/tailcraft/issues/20)) ([6f8f0a2](https://github.com/CadenCopper/tailcraft/commit/6f8f0a2957ba5c3eaef7ed811c4948c7dbceddc8))
+
 ## [1.0.2](https://github.com/CadenCopper/tailcraft/compare/v1.0.1...v1.0.2) (2026-12-11)
 
 
