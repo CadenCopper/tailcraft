@@ -154,6 +154,7 @@ jobs:
           - { os: ubuntu-latest, paper: "26.1.2", java: 25, flags: "" }
           - { os: ubuntu-latest, paper: "26.2", java: 25, flags: "" }
           - { os: ubuntu-latest, paper: "26.3", java: 25, flags: "" }
+          - { os: ubuntu-latest, paper: "26.4", java: 25, flags: "" }
           # Whatever Paper released last, so a new version is tested before a server owner tries it
           - { os: ubuntu-latest, paper: "latest", java: 25, flags: "" }
           # macOS has no helper build: the plugin must refuse it cleanly and stay enabled

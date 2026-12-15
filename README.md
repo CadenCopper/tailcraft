@@ -3,7 +3,7 @@
 # TailCraft
 
 [![CI](https://github.com/CadenCopper/tailcraft/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/CadenCopper/tailcraft/actions/workflows/ci.yml?query=branch%3Amain)
-[![Paper 1.21.8 to 26.3](https://img.shields.io/badge/Paper-1.21.8%20to%2026.3-blue)](docs/DEVELOPMENT.md#ci)
+[![Paper 1.21.8 to 26.4](https://img.shields.io/badge/Paper-1.21.8%20to%2026.4-blue)](docs/DEVELOPMENT.md#ci)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 Let your friends join your Paper server **without opening a port on your router**.
