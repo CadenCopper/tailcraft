@@ -62,7 +62,7 @@ java -Xmx1G -jar paper.jar --nogui <in >"$log" 2>&1 &
 pid=$!
 exec 3>in # keep the console open for the whole run
 
-# wait_for <pattern> <seconds>: 0 found, 1 timed out, 2 server exited
+# wait_for <pattern> <seconds> [count]: 0 found (count lines, default 1), 1 timed out, 2 server exited
 # need <pattern> <seconds> <what>: wait_for or fail with the right reason
 need() {
   local rc=0
@@ -72,7 +72,7 @@ need() {
 wait_for() {
   local i=0
   while [ "$i" -lt "$2" ]; do
-    grep -q -- "$1" "$log" && return 0
+    [ "$(grep -c -- "$1" "$log")" -ge "${3:-1}" ] && return 0
     kill -0 "$pid" 2>/dev/null || return 2
     sleep 1
     i=$((i + 1))
@@ -94,9 +94,19 @@ else
   echo 'tailcraft invite' >&3
   need 'Join-TailCraft -Address' 30 "invite did not print the Windows line"
   need 'bash -s --' 30 "invite did not print the Linux and macOS line"
-  # Notch is a public Mojang account; the lookup needs the internet, like a real add does
-  echo "tailcraft add Notch nodekey:$(printf 'ab%.0s' $(seq 32))" >&3
-  need 'Added Notch' 60 "add did not finish"
+  # Notch is a public Mojang account; the lookup needs the internet, like a real add does.
+  # Mojang's API sometimes blocks CI runners, so a failed lookup gets two more tries.
+  answer='Added Notch\|account named Notch\|lookup for Notch timed out'
+  for try in 1 2 3; do
+    echo "tailcraft add Notch nodekey:$(printf 'ab%.0s' $(seq 32))" >&3
+    rc=0
+    wait_for "$answer" 60 "$try" || rc=$?
+    [ "$rc" = 0 ] || fail "add did not finish ($([ "$rc" = 2 ] && echo 'server exited early' || echo 'timed out after 60 s'))"
+    grep -q 'Added Notch' "$log" && break
+    [ "$try" = 3 ] && fail "add could not look up Notch in 3 tries (Mojang's lookup may be blocking this runner)"
+    echo "Notch lookup failed (try $try of 3), retrying in 20 s"
+    sleep 20
+  done
   echo 'tailcraft list' >&3
   need 'Notch.*invited' 30 "list did not show the added friend"
   echo 'tailcraft remove Notch' >&3
